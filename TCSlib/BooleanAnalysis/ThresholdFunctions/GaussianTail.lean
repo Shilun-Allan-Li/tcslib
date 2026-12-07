@@ -1,5 +1,6 @@
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.CDF
+import Mathlib.Analysis.Calculus.MeanValue
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false
@@ -64,6 +65,16 @@ noncomputable def standardGaussianPDF : ℝ → ℝ :=
 [OD14, Notation 5.14] -/
 noncomputable def standardGaussianCDF (t : ℝ) : ℝ :=
   cdf standardGaussianMeasure t
+
+/-- The standard Gaussian cdf is the real-valued measure of its closed lower
+half-line. [OD14, Notation 5.14] -/
+lemma standardGaussianCDF_eq (t : ℝ) :
+    standardGaussianCDF t = (standardGaussianMeasure (Set.Iic t)).toReal := by
+  letI : IsProbabilityMeasure standardGaussianMeasure := by
+    rw [standardGaussianMeasure_eq]
+    infer_instance
+  change cdf standardGaussianMeasure t = _
+  exact cdf_eq_real standardGaussianMeasure t
 
 /-- The complementary standard Gaussian cdf `Φ̄(t) = 1 - Φ(t)`.
 
@@ -179,11 +190,56 @@ lemma hasDerivAt_standardGaussianCDF (t : ℝ) :
 lemma continuous_standardGaussianCDF : Continuous standardGaussianCDF :=
   continuous_iff_continuousAt.2 fun t => (hasDerivAt_standardGaussianCDF t).continuousAt
 
+/-- The standard Gaussian density attains its maximum at zero. [OD14, Notation 5.14] -/
+lemma standardGaussianPDF_le_at_zero (x : ℝ) :
+    standardGaussianPDF x ≤ standardGaussianPDF 0 := by
+  simp only [standardGaussianPDF_eq, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+    zero_pow, neg_zero, zero_div, Real.exp_zero, mul_one]
+  simpa only [mul_one] using mul_le_mul_of_nonneg_left
+    (Real.exp_le_one_iff.mpr (show -x ^ 2 / 2 ≤ 0 by nlinarith [sq_nonneg x]))
+    (show 0 ≤ (Real.sqrt (2 * Real.pi))⁻¹ by positivity)
+
+/-- A Gaussian CDF increment is bounded by the density at zero times the
+distance between its endpoints. [OD14, §5.2] -/
+lemma abs_standardGaussianCDF_sub_le (x y : ℝ) :
+    |standardGaussianCDF x - standardGaussianCDF y| ≤
+      standardGaussianPDF 0 * |x - y| := by
+  simpa only [Real.norm_eq_abs] using
+    Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (fun z (_ : z ∈ (Set.univ : Set ℝ)) =>
+        (hasDerivAt_standardGaussianCDF z).hasDerivWithinAt)
+      (fun z _ => (abs_of_pos (standardGaussianPDF_pos z)).trans_le
+        (standardGaussianPDF_le_at_zero z)) convex_univ (Set.mem_univ y) (Set.mem_univ x)
+
 /-- The Gaussian cdf is strictly increasing. -/
 lemma standardGaussianCDF_strictMono : StrictMono standardGaussianCDF :=
   strictMono_of_deriv_pos fun x => by
     rw [(hasDerivAt_standardGaussianCDF x).deriv]
     exact standardGaussianPDF_pos x
+
+/-- A standard Gaussian interval has mass at most its length times the density
+at zero. [OD14, §5.2, Gaussian anti-concentration]
+
+**Proof sketch.** The distribution has no atoms, so the interval mass is the
+cdf increment. Apply the cdf Lipschitz bound. -/
+lemma standardGaussianMeasure_Icc_le {a b : ℝ} (hab : a ≤ b) :
+    (standardGaussianMeasure (Set.Icc a b)).toReal ≤ standardGaussianPDF 0 * (b - a) := by
+  letI : IsProbabilityMeasure standardGaussianMeasure := by
+    rw [standardGaussianMeasure_eq]
+    infer_instance
+  letI : NoAtoms standardGaussianMeasure := by
+    rw [standardGaussianMeasure_eq]
+    exact noAtoms_gaussianReal (by norm_num)
+  have hmass : (standardGaussianMeasure (Set.Icc a b)).toReal =
+      standardGaussianCDF b - standardGaussianCDF a := by
+    rw [← measure_congr (Ioc_ae_eq_Icc (μ := standardGaussianMeasure) (a := a) (b := b)),
+      ← measure_cdf standardGaussianMeasure, StieltjesFunction.measure_Ioc]
+    change (ENNReal.ofReal (standardGaussianCDF b - standardGaussianCDF a)).toReal = _
+    exact ENNReal.toReal_ofReal (sub_nonneg.mpr (standardGaussianCDF_strictMono.monotone hab))
+  rw [hmass]
+  have h := abs_standardGaussianCDF_sub_le b a
+  rw [abs_of_nonneg (sub_nonneg.mpr hab)] at h
+  exact (le_abs_self _).trans h
 
 /-- The Gaussian cdf is positive. -/
 lemma standardGaussianCDF_pos (t : ℝ) : 0 < standardGaussianCDF t :=
@@ -274,6 +330,12 @@ lemma standardGaussianCDF_le_mills {t : ℝ} (ht : t < 0) :
 
 /-- The antiderivative used for the lower Mills bound. -/
 noncomputable def millsF (x : ℝ) : ℝ := standardGaussianPDF x * ((x ^ 3)⁻¹ - x⁻¹)
+
+/-- The Mills antiderivative is the Gaussian density times the reciprocal-cube
+correction. [CGS11, Chapter 2, Mills ratio bounds] -/
+lemma millsF_eq (x : ℝ) :
+    millsF x = standardGaussianPDF x * ((x ^ 3)⁻¹ - x⁻¹) := rfl
+
 
 /-- The derivative of `millsF`. -/
 noncomputable def millsF' (x : ℝ) : ℝ := standardGaussianPDF x * (1 - 3 * (x ^ 4)⁻¹)

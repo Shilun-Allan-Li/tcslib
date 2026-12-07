@@ -6,6 +6,7 @@ import TCSlib.BooleanAnalysis.ThresholdFunctions.Fourier
 import TCSlib.BooleanAnalysis.ThresholdFunctions.Gaussian
 import TCSlib.BooleanAnalysis.ThresholdFunctions.GaussianPolar
 import TCSlib.BooleanAnalysis.ThresholdFunctions.GaussianTail
+import TCSlib.BooleanAnalysis.ThresholdFunctions.GotsmanLinial
 import TCSlib.BooleanAnalysis.ThresholdFunctions.LinearThresholdInfluence
 import TCSlib.BooleanAnalysis.ThresholdFunctions.LowDegreeNorm
 import TCSlib.BooleanAnalysis.ThresholdFunctions.Majority
@@ -44,6 +45,7 @@ degree-one inequalities, Peres's theorem, and Kane's polynomial-threshold influe
 * `ThresholdFunctions.GaussianPolar`: Gaussian polar-coordinate calculations.
 * `ThresholdFunctions.GaussianTail`: Mills-ratio bounds and the asymptotics of the Gaussian
   isoperimetric profile near zero.
+* `ThresholdFunctions.GotsmanLinial`: the `8 * k * √n` bound for polynomial thresholds.
 * `ThresholdFunctions.LinearThresholdInfluence`: unateness and the `sqrt n` total-influence bound
   for linear threshold functions.
 * `ThresholdFunctions.LowDegreeNorm`: the sharp low-degree `L¹`–`L²` inequality.

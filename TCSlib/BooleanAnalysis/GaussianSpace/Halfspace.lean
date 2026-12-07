@@ -100,27 +100,6 @@ private lemma rotated_gaussianCDF_quotient_tendsto (t y : ℝ) :
   change 0 < θ at hθ
   simp [abs_of_pos hθ, div_eq_mul_inv, mul_comm]
 
-/-- The standard Gaussian density attains its maximum at zero. -/
-private lemma standardGaussianPDF_le_at_zero (x : ℝ) :
-    standardGaussianPDF x ≤ standardGaussianPDF 0 := by
-  simp only [standardGaussianPDF_eq, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    zero_pow, neg_zero, zero_div, Real.exp_zero, mul_one]
-  simpa only [mul_one] using mul_le_mul_of_nonneg_left
-    (Real.exp_le_one_iff.mpr (show -x ^ 2 / 2 ≤ 0 by nlinarith [sq_nonneg x]))
-    (show 0 ≤ (Real.sqrt (2 * Real.pi))⁻¹ by positivity)
-
-/-- A Gaussian CDF increment is bounded by the density at zero times the
-distance between its endpoints. -/
-private lemma abs_standardGaussianCDF_sub_le (x y : ℝ) :
-    |standardGaussianCDF x - standardGaussianCDF y| ≤
-      standardGaussianPDF 0 * |x - y| := by
-  simpa only [Real.norm_eq_abs] using
-    Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun z (_ : z ∈ (Set.univ : Set ℝ)) =>
-        (hasDerivAt_standardGaussianCDF z).hasDerivWithinAt)
-      (fun z _ => (abs_of_pos (standardGaussianPDF_pos z)).trans_le
-        (standardGaussianPDF_le_at_zero z)) convex_univ (Set.mem_univ y) (Set.mem_univ x)
-
 /-- For angles between zero and one, the conditional crossing quotient is
 bounded by an integrable linear function of the absolute coordinates.
 

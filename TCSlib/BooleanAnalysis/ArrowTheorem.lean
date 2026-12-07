@@ -115,6 +115,18 @@ def caPref : Fin 6 → Bool
   | ⟨4, _⟩ => false  -- c > a > b: prefer c
   | ⟨5, _⟩ => false  -- c > b > a: prefer c
 
+/-- The first comparison is true exactly for orders 2, 3, and 5. -/
+lemma abPref_eq (a : Fin 6) : abPref a = decide (a = 2 ∨ a = 3 ∨ a = 5) := by
+  fin_cases a <;> decide
+
+/-- The second comparison is true exactly for orders 1, 4, and 5. -/
+lemma bcPref_eq (a : Fin 6) : bcPref a = decide (a = 1 ∨ a = 4 ∨ a = 5) := by
+  fin_cases a <;> decide
+
+/-- The third comparison is true exactly for orders 0, 1, and 2. -/
+lemma caPref_eq (a : Fin 6) : caPref a = decide (a = 0 ∨ a = 1 ∨ a = 2) := by
+  fin_cases a <;> decide
+
 /-! ## Key correlation lemma
 
 For a single voter uniformly drawn from the 6 orderings, the sum of
@@ -149,11 +161,23 @@ abbrev Profile (n : ℕ) := Fin n → Fin 6
 /-- Given a profile, the a-vs-b preference vector of all n voters. -/
 def abVotes (p : Profile n) : BoolCube n := fun i => abPref (p i)
 
+/-- The ab vote vector at a coordinate is that voter's comparison. -/
+lemma abVotes_apply (p : Profile n) (i : Fin n) :
+    abVotes p i = abPref (p i) := rfl
+
 /-- Given a profile, the b-vs-c preference vector. -/
 def bcVotes (p : Profile n) : BoolCube n := fun i => bcPref (p i)
 
+/-- The bc vote vector at a coordinate is that voter's comparison. -/
+lemma bcVotes_apply (p : Profile n) (i : Fin n) :
+    bcVotes p i = bcPref (p i) := rfl
+
 /-- Given a profile, the c-vs-a preference vector. -/
 def caVotes (p : Profile n) : BoolCube n := fun i => caPref (p i)
+
+/-- The ca vote vector at a coordinate is that voter's comparison. -/
+lemma caVotes_apply (p : Profile n) (i : Fin n) :
+    caVotes p i = caPref (p i) := rfl
 
 /-- A social welfare function `f` is **acyclic** if no profile of transitive
     voter orderings produces a Condorcet cycle in society's preferences.
@@ -191,6 +215,11 @@ This is because:
 **Source:** [OD14, Ch. 2]. -/
 noncomputable def corrFunc (f : BooleanFunc n) : ℝ :=
   ∑ S : Finset (Fin n), fourierCoeff f S ^ 2 * (-1/3 : ℝ) ^ S.card
+
+/-- The pairwise correlation is its Fourier sum at negative one third.
+[OD14, §2.5] -/
+lemma corrFunc_eq (f : BooleanFunc n) :
+    corrFunc f = ∑ S : Finset (Fin n), fourierCoeff f S ^ 2 * (-1/3 : ℝ)^S.card := rfl
 
 /-- For any odd ±1-valued function, the correlation function is ≥ -1/3.
 

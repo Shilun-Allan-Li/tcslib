@@ -6,7 +6,7 @@ Authors: Owen McGinty
 
 import TCSlib.BooleanAnalysis.GaussianSpace.Noise
 import TCSlib.BooleanAnalysis.GaussianSpace.Halfspace
-import TCSlib.BooleanAnalysis.ThresholdFunctions.Gaussian
+import TCSlib.BooleanAnalysis.ThresholdFunctions.GaussianBasics
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false

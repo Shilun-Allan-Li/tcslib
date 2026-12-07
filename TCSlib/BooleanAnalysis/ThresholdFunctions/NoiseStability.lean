@@ -2,6 +2,7 @@ import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TCSlib.BooleanAnalysis.ThresholdFunctions.DegreeOne
 import TCSlib.BooleanAnalysis.ThresholdFunctions.Fourier
+import TCSlib.BooleanAnalysis.ThresholdFunctions.GotsmanLinial
 import TCSlib.BooleanAnalysis.ThresholdFunctions.BitFlipSets
 import TCSlib.BooleanAnalysis.ThresholdFunctions.LinearThresholdInfluence
 
@@ -32,8 +33,10 @@ the Chapter 5 bound for polynomial threshold functions.
 * [OD14] Ryan O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014;
   arXiv edition, 2021, §5.5.
 * [Per04] Y. Peres, Noise stability of weighted majority, 2004.
-* [Kan12] D. Kane, The Gaussian surface area and noise sensitivity of degree-`d` polynomial
-  threshold functions, 2012.
+* [Kan12] D. Kane, *The Correct Exponent for the Gotsman–Linial Conjecture*,
+  arXiv:1210.1283, 2012, Theorem 2.
+* [OAI26] OpenAI, *Average sensitivity of polynomial threshold functions*,
+  25 September 2026, Theorem 1.
 -/
 
 open scoped BigOperators
@@ -524,20 +527,66 @@ lemma tendsto_sqrt_mul_log_pow (d : ℕ) :
   rw [h1, h2]
   field_simp
 
-/-- Kane's total-influence bound for polynomial threshold functions of degree at least two.
+/-- For degrees at least two, the logarithmic factor in Kane's bound with
+constant four absorbs the linear factor `8 * k`.
 
-This is the external analytic input behind Theorem 5.37: Kane bounds the Gaussian surface area of a
-degree-`k` polynomial threshold region and transfers the estimate to the discrete cube. Degrees
-`k ≤ 1` need no external input, since a polynomial threshold function of degree at most one is a
-linear threshold function and `ltf_totalInfluence_le_sqrt` applies; see
-`kane_totalInfluence_le`, which upgrades this statement to all degrees.
-[OD14, Thm. 5.37; Kan12] -/
+**Proof sketch.** The base has logarithm at least one half. Since `k ≥ 2`,
+the logarithm of the real power is at least `4 * log k`. Compare it with
+`k^4` and use `k^3 ≥ 8`. -/
+private lemma eight_mul_le_kane_factor (n k : ℕ) (hk : 2 ≤ k) :
+    8 * (k : ℝ) ≤ Real.rpow ((2 : ℝ) ^ k * Real.log (max (n : ℝ) 2))
+      (4 * (k : ℝ) * Real.log (max (k : ℝ) 2)) := by
+  have hkR : (2 : ℝ) ≤ k := by exact_mod_cast hk
+  rw [max_eq_left hkR]
+  let B := (2 : ℝ) ^ k * Real.log (max (n : ℝ) 2)
+  change 8 * (k : ℝ) ≤ B ^ (4 * (k : ℝ) * Real.log (k : ℝ))
+  have hhalf : (1 : ℝ) / 2 ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hB : 2 ≤ B := calc
+    (2 : ℝ) = 2 ^ (2 : ℕ) * (1 / 2) := by norm_num
+    _ ≤ B := mul_le_mul (pow_le_pow_right₀ (by norm_num) hk)
+        (hhalf.trans (Real.log_le_log (by norm_num) (le_max_right _ _)))
+        (by norm_num) (by positivity)
+  have hfactor : 1 ≤ (k : ℝ) * Real.log B := calc
+    (1 : ℝ) = 2 * (1 / 2) := by norm_num
+    _ ≤ _ := mul_le_mul hkR (hhalf.trans (Real.log_le_log (by norm_num) hB))
+      (by norm_num) (by positivity)
+  have hlogk : 0 ≤ Real.log (k : ℝ) := Real.log_nonneg (by linarith)
+  calc
+    8 * (k : ℝ) ≤ (k : ℝ) ^ 3 * (k : ℝ) :=
+      mul_le_mul_of_nonneg_right (by
+        have h := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) hkR 3
+        norm_num at h
+        exact h) (by positivity)
+    _ = (k : ℝ) ^ ((4 : ℕ) : ℝ) := by
+      rw [Real.rpow_natCast]
+      exact (pow_succ (k : ℝ) 3).symm
+    _ ≤ B ^ (4 * (k : ℝ) * Real.log (k : ℝ)) := by
+      rw [Real.rpow_def_of_pos (by linarith : 0 < (k : ℝ)),
+        Real.rpow_def_of_pos (by linarith : 0 < B), Real.exp_le_exp]
+      norm_num only [Nat.cast_ofNat]
+      calc
+        Real.log (k : ℝ) * 4 = 4 * Real.log (k : ℝ) * 1 := by ring
+        _ ≤ 4 * Real.log (k : ℝ) * ((k : ℝ) * Real.log B) :=
+          mul_le_mul_of_nonneg_left hfactor (mul_nonneg (by norm_num) hlogk)
+        _ = _ := by ring
+
+/-- Degree-at-most-`k` polynomial threshold functions with `k ≥ 2` satisfy
+Kane's total-influence bound. [OD14, Thm. 5.37; Kan12, Thm. 2]
+
+**Proof sketch.** Apply the stronger bound `8 * k * √n` from [OAI26, Thm. 1].
+For `k ≥ 2`, the base `2^k * log (max n 2)` is at least two. With `C = 4`,
+the resulting power is at least `k^4`, which dominates `8 * k`. -/
 theorem kane_totalInfluence_bound_of_two_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (n k : ℕ), 2 ≤ k → ∀ f : BooleanFunc n,
       f ∈ polynomialThresholdClass k n →
         totalInfluence f ≤ Real.sqrt n *
           Real.rpow ((2 : ℝ) ^ k * Real.log (max n 2))
-            (C * k * Real.log (max k 2)) := sorry
+            (C * k * Real.log (max k 2)) := (by
+  refine ⟨4, by norm_num, fun n k hk f hf ↦
+    (polynomialThreshold_totalInfluence_le hf.2).trans ?_⟩
+  rw [mul_comm (8 * (k : ℝ))]
+  exact mul_le_mul_of_nonneg_left (eight_mul_le_kane_factor n k hk) (Real.sqrt_nonneg _)
+)
 
 /-- A polynomial threshold function of degree at most one is a linear threshold function. -/
 lemma isLinearThreshold_of_polynomialThresholdClass {n k : ℕ} (hk : k ≤ 1) {f : BooleanFunc n}
@@ -545,9 +594,10 @@ lemma isLinearThreshold_of_polynomialThresholdClass {n k : ℕ} (hk : k ≤ 1) {
   obtain ⟨-, p, hdeg, hrep⟩ := hf
   exact ⟨p, fun S hS ↦ hdeg S (lt_of_le_of_lt hk hS), hrep⟩
 
-/-- Kane's total-influence bound, for every degree. The degrees `k ≤ 1` are proved here from the
-linear-threshold bound; the remaining degrees are the external input
-`kane_totalInfluence_bound_of_two_le`. [OD14, Thm. 5.37; Kan12] -/
+/-- Kane's total-influence bound for every degree. [OD14, Thm. 5.37; Kan12, Thm. 2]
+
+**Proof sketch.** Apply the degree-at-least-two estimate in that range. At degrees zero and one,
+apply the linear-threshold bound and check that the power factor is at least one. -/
 theorem kane_totalInfluence_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (n k : ℕ) (f : BooleanFunc n),
       f ∈ polynomialThresholdClass k n →
@@ -639,9 +689,9 @@ nondegenerate total extension at the small endpoint values. The second conjunct 
 polylogarithmic noise-sensitivity consequence for every fixed positive degree.
 [OD14, Thm. 5.37; Kan12]
 
-**Proof sketch.** Kane bounds the Gaussian surface area of a degree-`k` polynomial threshold region
-and transfers the estimate to the discrete cube. Applying `influence_bound_implies_noise_bound` at
-`m = ⌊1/δ⌋` converts the total-influence estimate into the displayed noise-sensitivity bound. -/
+**Proof sketch.** Use the total-influence estimate in
+`influence_bound_implies_noise_bound` with `m = ⌊1/δ⌋` blocks to obtain the
+displayed noise-sensitivity bound. -/
 theorem kane_totalInfluence_bound :
     (∃ C : ℝ, 0 < C ∧ ∀ (n k : ℕ) (f : BooleanFunc n),
       f ∈ polynomialThresholdClass k n →

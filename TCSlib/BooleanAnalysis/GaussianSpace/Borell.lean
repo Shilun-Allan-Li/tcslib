@@ -30,7 +30,7 @@ import TCSlib.BooleanAnalysis.GaussianSpace.Borell.Regularization
 import TCSlib.BooleanAnalysis.GaussianSpace.Borell.SpatialDifferentiation
 import TCSlib.BooleanAnalysis.GaussianSpace.Borell.TimeDifferentiation
 import TCSlib.BooleanAnalysis.GaussianSpace.Rotation
-import TCSlib.BooleanAnalysis.ThresholdFunctions.Gaussian
+import TCSlib.BooleanAnalysis.ThresholdFunctions.GaussianBasics
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false

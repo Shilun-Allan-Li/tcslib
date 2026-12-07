@@ -7,7 +7,10 @@ Authors: Owen McGinty
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceRelaxation
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.CenteredBall
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.Cubes
+import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.HalfspaceBound
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.HalfspaceSharpness
+import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.ConvexBound
+import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.ConvexSharpness
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.Crossings
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.PolynomialBound
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples.Cones
@@ -30,6 +33,12 @@ set_option autoImplicit false
 * `SurfaceExamples.RadialCrossings`: conditional radial crossing limits and bounds.
 
 * `SurfaceExamples.Cubes`: the Gaussian surface-area formula for coordinate cubes.
+* `SurfaceExamples.Softmax`: smooth indicators and their derivatives.
+* `SurfaceExamples.SoftmaxCount`: the halfspace-count gradient bound.
+* `SurfaceExamples.HalfspaceBound`: the halfspace-count upper bound.
+* `SurfaceExamples.SoftmaxDimension`: the dimension bound for smooth polytope indicators.
+* `SurfaceExamples.ConvexBound`: the dimension upper bound for measurable convex sets.
+* `SurfaceExamples.ConvexSharpness`: the dimension lower bound from random halfspaces.
 * `SurfaceExamples.HalfspaceSharpness`: the halfspace-count lower bound.
 
 * `SurfaceExamples.Crossings`: averaging pointwise Gaussian rotation crossing bounds.
@@ -46,9 +55,7 @@ Sets are expressed directly in the existing vector carrier, transporting to
 ## Main results
 
 The interval, ball, convex-set, polytope, convex-cone and polynomial-threshold
-claims in Example 11.50, with universal constants. The interval and centered-ball formulas,
-translated-ball bound, convex-cone bound, halfspace-count lower bound, and polynomial-threshold upper
-bound and sharpness are proved; the remaining claims retain placeholder proofs.
+claims in Example 11.50, with universal constants.
 
 ## References
 
@@ -147,34 +154,55 @@ theorem surfaceArea_ball_le {n : ℕ} (c : Fin n → ℝ) (r : ℝ) (hr : 0 < r)
 /-- Convex Gaussian sets have surface area `O(n^(1/4))`, uniformly in dimension.
 [OD14, Example 11.50; Bal93]
 
-**Proof sketch.** Apply Ball's Gaussian convex-perimeter estimate and identify
-the convex boundary content with the existing rotation perimeter. -/
+**Proof sketch.** Reduce to closed convex sets and approximate them by finite
+halfspace intersections. Split the Gaussian gradient estimate into a part
+controlled by small supporting offsets and a part controlled by radial
+integration by parts. Balance the two estimates at the fourth root of the
+dimension and pass to rotation perimeter. -/
 theorem surfaceArea_convex_le :
     ∃ C : ℝ, 0 < C ∧ ∀ {n : ℕ} (A : Set (Fin n → ℝ)),
       MeasurableSet A → Convex ℝ A →
-        gaussianSurfaceArea A ≤ ENNReal.ofReal (C * (n : ℝ) ^ (1 / 4 : ℝ)) := sorry
+        gaussianSurfaceArea A ≤ ENNReal.ofReal (C * (n : ℝ) ^ (1 / 4 : ℝ)) := by
+  refine ⟨6, by norm_num, ?_⟩
+  intro n A hA hconv
+  cases n with
+  | zero =>
+      rw [surfaceArea_zero_dim hA]
+      exact zero_le _
+  | succ n =>
+      exact surfaceArea_convex_dimension_bound (Nat.succ_pos n) hA hconv
 
 /-- The convex-set dimension exponent one quarter is sharp up to a universal
 constant. [OD14, Example 11.50; Naz03]
 
-**Proof sketch.** Use Nazarov's convex polytope construction with many carefully
-placed supporting hyperplanes and its Gaussian perimeter lower bound. -/
+**Proof sketch.** Intersect independent random Gaussian halfspaces at a common
+threshold. Choose the number of halfspaces so that, conditioned on typical
+rotation endpoints, a single constraint crosses with positive aggregate
+probability while the others accept both endpoints. Average to obtain a fixed
+polytope and use the finite-angle rotation bound to deduce its surface area.
+In the bounded dimensions, use a coordinate halfspace. -/
 theorem exists_convex_surfaceArea_ge :
     ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, 0 < n → ∃ A : Set (Fin n → ℝ),
       IsClosed A ∧ Convex ℝ A ∧
-        ENNReal.ofReal (c * (n : ℝ) ^ (1 / 4 : ℝ)) ≤ gaussianSurfaceArea A := sorry
+        ENNReal.ofReal (c * (n : ℝ) ^ (1 / 4 : ℝ)) ≤ gaussianSurfaceArea A :=
+  exists_convex_surfaceArea_ge_random
 
 /-- An intersection of `m ≥ 2` halfspaces has surface area `O(√log m)`.
 [OD14, Example 11.50; Naz03; KOS08]
 The lower bound on `m` prevents the false zero bound at `log 1 = 0`.
 
-**Proof sketch.** Apply Nazarov's polytope perimeter estimate to the given
-halfspace representation and transport it to rotation perimeter. -/
+**Proof sketch.** Normalize the constraints and approximate the indicator by
+the reciprocal of one plus a sum of exponentiated violations. Gaussian
+integration by parts and the Gaussian exponential moment bound the expected
+gradient. Pass to rotation perimeter along the approximations. -/
 theorem surfaceArea_halfspace_intersection_le :
     ∃ C : ℝ, 0 < C ∧ ∀ {n m : ℕ}, 2 ≤ m →
       ∀ (a : Fin m → Fin n → ℝ) (t : Fin m → ℝ),
         gaussianSurfaceArea {x : Fin n → ℝ | ∀ j, ∑ i, a j i * x i ≤ t j} ≤
-          ENNReal.ofReal (C * Real.sqrt (Real.log (m : ℝ))) := sorry
+          ENNReal.ofReal (C * Real.sqrt (Real.log (m : ℝ))) := by
+  refine ⟨2, by norm_num, ?_⟩
+  intro n m hm a t
+  exact surfaceArea_halfspace_intersection_bound hm a t
 
 /-- The square-root logarithmic halfspace-count bound is sharp up to a universal
 constant. [OD14, Example 11.50; Naz03; KOS08]

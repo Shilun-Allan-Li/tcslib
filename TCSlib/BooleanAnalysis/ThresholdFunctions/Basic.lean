@@ -140,6 +140,11 @@ noncomputable def fourierWeightUpTo (k : ℕ) (f : BooleanFunc n) : ℝ :=
 noncomputable def fourierWeightAbove (k : ℕ) (f : BooleanFunc n) : ℝ :=
   ∑ S : Finset (Fin n), if k < S.card then fourierCoeff f S ^ 2 else 0
 
+/-- The weight above `k` is the sum of squared Fourier coefficients on sets larger than `k`. -/
+lemma fourierWeightAbove_eq (k : ℕ) (f : BooleanFunc n) :
+    fourierWeightAbove k f =
+      ∑ S : Finset (Fin n), if k < S.card then fourierCoeff f S ^ 2 else 0 := rfl
+
 /-- The Fourier spectral one-norm `∑_S |f̂(S)|`.
 
 [OD14, §5.1, Thm. 5.12] -/
@@ -157,6 +162,10 @@ noncomputable def degreeOnePart (f : BooleanFunc n) : BooleanFunc n :=
 [OD14, §5.2, Majority Is Stablest] -/
 noncomputable def maxInfluence (f : BooleanFunc n) : ℝ :=
   sSup (Set.range fun i : Fin n ↦ |influence i f|)
+
+/-- Maximum influence is the supremum of absolute coordinate influences. -/
+lemma maxInfluence_eq (f : BooleanFunc n) :
+    maxInfluence f = sSup (Set.range fun i : Fin n ↦ |influence i f|) := rfl
 
 /-! ## Distance, stability, and sensitivity -/
 
@@ -183,6 +192,10 @@ noncomputable def supNorm (f : BooleanFunc n) : ℝ :=
 [OD14, §2.4] -/
 noncomputable def noiseStability (ρ : ℝ) (f : BooleanFunc n) : ℝ :=
   innerProduct f (noiseOp ρ f)
+
+/-- Noise stability is the inner product with the noise-smoothed function. -/
+lemma noiseStability_eq (ρ : ℝ) (f : BooleanFunc n) :
+    noiseStability ρ f = innerProduct f (noiseOp ρ f) := rfl
 
 /-- The noise sensitivity at bit-flip probability `δ`, expressed through stability at
 correlation `1 - 2δ`. This total real-valued extension agrees with disagreement probability for

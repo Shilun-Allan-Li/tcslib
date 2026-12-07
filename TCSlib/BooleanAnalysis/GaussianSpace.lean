@@ -34,6 +34,9 @@ import TCSlib.BooleanAnalysis.GaussianSpace.HermiteDefinitions
 import TCSlib.BooleanAnalysis.GaussianSpace.Hermite
 import TCSlib.BooleanAnalysis.GaussianSpace.Borell
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceRelaxation
+import TCSlib.BooleanAnalysis.GaussianSpace.GaussianMoments
+import TCSlib.BooleanAnalysis.GaussianSpace.RadialIntegration
+import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceApproximation
 import TCSlib.BooleanAnalysis.GaussianSpace.SurfaceExamples
 import TCSlib.BooleanAnalysis.GaussianSpace.SumInvariance
 import TCSlib.BooleanAnalysis.GaussianSpace.InvarianceExtensions
@@ -85,6 +88,9 @@ set_option autoImplicit false
 * `Hermite`: orthonormal basis, expansions, and noise/generator spectral statements.
 * `Borell`: general-volume noise stability and all-angle balanced rotation statements.
 * `SurfaceRelaxation`: smooth relaxation, attainment, and regular Minkowski comparison statements.
+* `GaussianMoments`: mean and variance of the squared Gaussian norm.
+* `RadialIntegration`: radial Gaussian integration by parts and its dimension bound.
+* `SurfaceApproximation`: upper bounds on rotation perimeter by smooth approximations.
 * `SurfaceExamples`: interval, ball, convex, polytope, cone, and polynomial-threshold statements.
 * `SumInvariance`: scalar sum invariance, full smooth approximation, and distributional statements.
 * `InvarianceExtensions`: third-order, no-notables, tail, and Lévy comparison statements.

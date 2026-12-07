@@ -71,7 +71,7 @@ lemma averagedGaussianIndicator_eq_real_measure {n : ℕ}
   congr 1
 
 /-- Two measurable membership predicates have a measurable disagreement event. -/
-private lemma measurableSet_indicatorDisagreement {Ω Ξ : Type*}
+lemma measurableSet_indicatorDisagreement {Ω Ξ : Type*}
     [MeasurableSpace Ω] [MeasurableSpace Ξ] {A : Set Ξ} (hA : MeasurableSet A)
     {f g : Ω → Ξ} (hf : Measurable f) (hg : Measurable g) :
     MeasurableSet {z | ¬ (f z ∈ A ↔ g z ∈ A)} := by

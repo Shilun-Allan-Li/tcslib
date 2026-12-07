@@ -264,7 +264,7 @@ theorem exists_contDiff_four_approx {η : ℝ} (hη : 0 < η) {c : ℝ≥0}
 
 /-- Uniformly close functions have uniformly close expectations when one is integrable
 and the other is almost everywhere strongly measurable. -/
-private theorem abs_integral_sub_le_uniform
+theorem abs_integral_sub_le_uniform
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {f g : Ω → ℝ} (hf : Integrable f μ) (hg : AEStronglyMeasurable g μ)
     {D : ℝ} (hfg : ∀ ω, |f ω - g ω| ≤ D) :

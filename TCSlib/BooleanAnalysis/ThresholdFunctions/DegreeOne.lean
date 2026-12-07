@@ -1,6 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TCSlib.BooleanAnalysis.ThresholdFunctions.Gaussian
+import TCSlib.BooleanAnalysis.ThresholdFunctions.DegreeOne.HammingMoments
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false
@@ -11,6 +12,10 @@ set_option autoImplicit false
 
 This file states the Chapter 5 results controlling degree-one Fourier weight for small sets and for
 functions with regular first-level coefficients.
+
+## Contents
+
+* `DegreeOne.HammingMoments`: Gaussian limits for normalized Hamming-ball moments.
 
 ## Main definitions
 
@@ -71,22 +76,43 @@ private lemma expect_mul_linear_form (f : BooleanFunc n) (b : Fin n → ℝ) :
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun x _ ↦ by ring
 
+/-- The degree-one part is the linear form of singleton Fourier coefficients. -/
+private lemma degreeOnePart_apply_linear (f : BooleanFunc n) (x : BoolCube n) :
+    degreeOnePart f x = ∑ i, fourierCoeff f {i} * boolToSign (x i) := by
+  change (∑ i, fourierCoeff f {i} * chiS {i} x) = _
+  simp only [chiS_singleton]
+
+/-- The normalized first level has unit squared norm, and scaling back recovers
+the degree-one part pointwise. -/
+private lemma normalize_degreeOne (f : BooleanFunc n) {r : ℝ} (hr : 0 < r)
+    (hrsq : r ^ 2 = weightLevel 1 f) :
+    let a : Fin n → ℝ := fun i ↦ fourierCoeff f {i} / r
+    (∑ i, a i ^ 2 = 1) ∧
+      (∀ x, degreeOnePart f x = r * ∑ i, a i * boolToSign (x i)) ∧
+      expect (fun x ↦ f x * ∑ i, a i * boolToSign (x i)) = r := by
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [div_pow, ← Finset.sum_div, ← weightLevel_one_eq_sum_singleton, hrsq,
+      div_self (hrsq ▸ pow_ne_zero 2 hr.ne')]
+  · intro x
+    rw [degreeOnePart_apply_linear, Finset.mul_sum]
+    refine Finset.sum_congr rfl (fun i _ ↦ ?_)
+    field_simp
+  · rw [expect_mul_linear_form]
+    simp only [div_mul_eq_mul_div, ← sq, ← Finset.sum_div, ← weightLevel_one_eq_sum_singleton]
+    rw [← hrsq, div_eq_iff hr.ne']
+    ring
+
 /-- Normalizing the degree-one part: if `W¹[g] > 0`, the coefficients `aᵢ = ĝ({i}) / sqrt W¹[g]`
 form a unit vector whose Rademacher linear form has correlation exactly `sqrt W¹[g]` with `g`.
 [OD14, §5.4, proofs of the Level-1 Inequality and Cor. 5.32] -/
 lemma exists_unit_linear_form (g : BooleanFunc n) (hw : 0 < weightLevel 1 g) :
     ∃ a : Fin n → ℝ, ∑ i : Fin n, a i ^ 2 = 1 ∧
       expect (fun x ↦ g x * ∑ i : Fin n, a i * boolToSign (x i)) =
-        Real.sqrt (weightLevel 1 g) := (by
-  have hr : 0 < Real.sqrt (weightLevel 1 g) := Real.sqrt_pos.mpr hw
-  have hroot := Real.sq_sqrt hw.le
-  refine ⟨fun i ↦ fourierCoeff g {i} / Real.sqrt (weightLevel 1 g), ?_, ?_⟩
-  · simp only [div_pow, ← Finset.sum_div, ← weightLevel_one_eq_sum_singleton, hroot]
-    exact div_self hw.ne'
-  · rw [expect_mul_linear_form]
-    simp only [div_mul_eq_mul_div, ← sq, ← Finset.sum_div, ← weightLevel_one_eq_sum_singleton]
-    rw [div_eq_iff hr.ne', ← sq, hroot]
-)
+        Real.sqrt (weightLevel 1 g) := by
+  have hr := Real.sqrt_pos.mpr hw
+  obtain ⟨hnorm, _, hcorr⟩ := normalize_degreeOne g hr (Real.sq_sqrt hw.le)
+  exact ⟨_, hnorm, hcorr⟩
 
 /-! ## Subcubes and Hamming balls -/
 
@@ -147,18 +173,62 @@ theorem subcube_degreeOne_weight (J : Finset (Fin n)) (b : Fin n → Bool) (hJ :
     rw [← Finset.sum_filter, hsets]
     simp [Finset.card_powersetCard, Nat.choose_one_right, div_eq_mul_inv]
 
+/-- Permuting coordinates leaves the Hamming-ball indicator invariant, so all its
+singleton Fourier coefficients are equal. -/
+private lemma hammingBall_singleton_coeff_eq (n : ℕ) (t : ℝ) (i j : Fin n) :
+    fourierCoeff (hammingBallIndicator n t) {i} =
+      fourierCoeff (hammingBallIndicator n t) {j} := by
+  let e := Equiv.swap i j
+  have he : (fun x : BoolCube n ↦ hammingBallIndicator n t (fun i ↦ x (e i))) =
+      hammingBallIndicator n t := by
+    funext x
+    change (if t ≤ (∑ i, boolToSign (x (e i))) / Real.sqrt n then (1 : ℝ) else 0) =
+      (if t ≤ (∑ i, boolToSign (x i)) / Real.sqrt n then 1 else 0)
+    rw [Equiv.sum_comp e (fun i ↦ boolToSign (x i))]
+  have h := fourierCoeff_reindex e (hammingBallIndicator n t) {i}
+  rw [he] at h
+  simpa only [Finset.image_singleton, e, Equiv.swap_apply_left] using h.symm
+
+/-- With equal singleton coefficients, the first-level weight is the square of the
+correlation with the reflected normalized sign sum. -/
+private lemma hammingBall_degreeOne_weight_eq_sq_correlation {n : ℕ} (hn : 0 < n) (t : ℝ) :
+    weightLevel 1 (hammingBallIndicator n t) =
+      (expect (fun x ↦ hammingBallIndicator n t x *
+        ∑ i : Fin n, (-1 / Real.sqrt n) * boolToSign (x i))) ^ 2 := by
+  let f := hammingBallIndicator n t
+  let c := fourierCoeff f {⟨0, hn⟩}
+  have hcoeff (i : Fin n) : fourierCoeff f {i} = c :=
+    hammingBall_singleton_coeff_eq n t i ⟨0, hn⟩
+  change weightLevel 1 f =
+    (expect (fun x ↦ f x * ∑ i : Fin n, (-1 / Real.sqrt n) * boolToSign (x i))) ^ 2
+  rw [expect_mul_linear_form, weightLevel_one_eq_sum_singleton]
+  simp only [hcoeff, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hn' : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
+  rw [mul_pow, mul_pow, div_pow, neg_sq, one_pow, Real.sq_sqrt hn'.le]
+  field_simp
+
 /-- Normalized Hamming-ball indicators converge in mean to a Gaussian tail and in degree-one
 weight to the square of the Gaussian density at the threshold. [OD14, Prop. 5.25]
 
-**Proof sketch.** The central limit theorem gives convergence of the normalized Rademacher sum to a
-standard Gaussian, proving the mean limit. Symmetry makes all singleton Fourier coefficients equal;
-conditioning on one coordinate and applying the local CLT identifies their scaled limit as `φ(t)`.
+The indicator includes ties at the threshold. Reflection makes this event a closed lower
+half-line, and the limiting Gaussian has no mass at the boundary.
+
+**Proof sketch.** Berry–Esseen gives convergence of the Hamming-ball probability. Symmetry makes
+all singleton Fourier coefficients equal, so the first-level weight is the squared correlation
+with the reflected normalized sum. Its truncated first moment converges to the negative Gaussian
+density by dominated convergence, using the uniform second-moment bound.
 -/
 theorem hammingBall_degreeOne_limit (t : ℝ) :
     Filter.Tendsto (fun n : ℕ ↦ expect (hammingBallIndicator n t)) Filter.atTop
       (nhds (standardGaussianTail t)) ∧
     Filter.Tendsto (fun n : ℕ ↦ weightLevel 1 (hammingBallIndicator n t)) Filter.atTop
-      (nhds (standardGaussianPDF t ^ 2)) := sorry
+      (nhds (standardGaussianPDF t ^ 2)) := by
+  refine ⟨expect_hammingBallIndicator_tendsto t, ?_⟩
+  apply (Filter.tendsto_add_atTop_iff_nat 1).mp
+  simpa only [Function.comp_apply,
+    ← hammingBall_degreeOne_weight_eq_sq_correlation (Nat.succ_pos _), neg_sq] using
+    ((expect_hammingBallIndicator_mul_reflected_sum_tendsto t).comp
+      (Filter.tendsto_add_atTop_nat 1)).pow 2
 
 /-! ## The Level-1 and pi-over-two theorems -/
 
@@ -296,21 +366,233 @@ theorem levelOne_inequality :
     _ ≤ (α * (5 * s)) ^ 2 := by gcongr; linarith
     _ = 50 * α ^ 2 * Real.log α⁻¹ := by rw [mul_pow, mul_pow, hs2]; ring
 
+open MeasureTheory ProbabilityTheory
+
+/-- A normalized sign sum puts at most the Gaussian interval bound plus twice the cdf
+error in a closed window about zero. -/
+private lemma expect_rademacher_window_le (a : Fin n → ℝ) {η d : ℝ}
+    (ha : ∑ i, a i ^ 2 = 1) (hη : 0 ≤ η) (hreg : ∀ i, |a i| ≤ η)
+    (hd : 0 ≤ d) :
+    expect (fun x ↦ if |∑ i, a i * boolToSign (x i)| ≤ d then 1 else 0) ≤
+      2 * standardGaussianPDF 0 * d +
+        2 * (140 + 2 * (2 + (standardGaussianPDF 0)⁻¹)) * η := by
+  let μ := Measure.pi fun _ : Fin n ↦ (PMF.uniformOfFintype Bool).toMeasure
+  let L : BoolCube n → ℝ := fun x ↦ ∑ i, a i * boolToSign (x i)
+  have hL : Measurable L := measurable_of_finite _
+  letI := μ.isProbabilityMeasure_map hL.aemeasurable
+  letI : IsProbabilityMeasure standardGaussianMeasure := by
+    rw [standardGaussianMeasure_eq]
+    infer_instance
+  have hB : 0 ≤ 140 + 2 * (2 + (standardGaussianPDF 0)⁻¹) := by
+    have := (standardGaussianPDF_pos 0).le
+    positivity
+  have hwindow := abs_measureReal_Icc_sub_le_of_Iic
+    (μ := μ.map L) (ν := standardGaussianMeasure) (mul_nonneg hB hη)
+    (fun t ↦ by
+      rw [Measure.map_apply hL measurableSet_Iic, ← standardGaussianCDF_eq]
+      exact rademacher_cdf_error_le a ha hreg t)
+    (a := -d) (b := d) (by linarith)
+  have hpre : L ⁻¹' Set.Icc (-d) d = {x | |L x| ≤ d} := by
+    ext x
+    exact abs_le.symm
+  rw [Measure.map_apply hL measurableSet_Icc, hpre] at hwindow
+  have he : expect (fun x ↦ if |L x| ≤ d then 1 else 0) =
+      (μ {x | |L x| ≤ d}).toReal := by
+    rw [← GaussianSpace.integral_uniformBool_pi_eq_expect]
+    exact integral_indicator_one (measurableSet_le hL.abs measurable_const)
+  change expect (fun x ↦ if |L x| ≤ d then 1 else 0) ≤ _
+  rw [he]
+  linarith [(abs_le.mp hwindow).2, standardGaussianMeasure_Icc_le (a := -d) (b := d) (by linarith)]
+
+/-- Multiplying a real by a sign gives at most its absolute value. -/
+private lemma pmOne_mul_le_abs {u : ℝ} (hu : u = 1 ∨ u = -1) (v : ℝ) :
+    u * v ≤ |v| := by
+  rcases hu with rfl | rfl
+  · simpa only [one_mul] using le_abs_self v
+  · simpa only [neg_one_mul] using neg_le_abs v
+
+/-- The disagreement indicator is bounded by one pointwise. -/
+private lemma disagreementProbability_le_one (f g : BooleanFunc n) :
+    disagreementProbability f g ≤ 1 := by
+  change expect (fun x ↦ if f x = g x then 0 else 1) ≤ _
+  rw [← expect_const (n := n) (1 : ℝ)]
+  exact expect_mono (fun x ↦ by split_ifs <;> norm_num)
+
+/-- Away from a window of radius `d`, every sign disagreement costs at least
+`2d` in correlation with the linear form. -/
+private lemma disagreement_le_window_add_defect {f L : BooleanFunc n} (hf : isPmOne f)
+    {d : ℝ} (hd : 0 < d) :
+    disagreementProbability f (fun x ↦ thresholdSign (L x)) ≤
+      expect (fun x ↦ if |L x| ≤ d then 1 else 0) +
+      (expect (fun x ↦ |L x|) - expect (fun x ↦ f x * L x)) / (2 * d) := by
+  have hdef (x : BoolCube n) : 0 ≤ |L x| - f x * L x :=
+    sub_nonneg.mpr (pmOne_mul_le_abs (hf x) (L x))
+  change expect (fun x ↦ if f x = thresholdSign (L x) then 0 else 1) ≤ _
+  rw [← expect_sub, div_eq_inv_mul, ← expect_const_mul, ← expect_add]
+  apply expect_mono
+  intro x
+  by_cases hw : |L x| ≤ d
+  · rw [if_pos hw]
+    split_ifs <;> linarith [mul_nonneg (inv_nonneg.mpr (by positivity : 0 ≤ 2 * d)) (hdef x)]
+  rw [if_neg hw, zero_add]
+  split_ifs with he
+  · exact mul_nonneg (by positivity) (hdef x)
+  have hgap : 2 * d ≤ |L x| - f x * L x := by
+    rcases hf x with hx | hx
+    · have hneg : L x < 0 := by
+        by_contra! h
+        exact he (hx.trans (thresholdSign_of_nonneg h).symm)
+      rw [hx, abs_of_neg hneg] at *
+      linarith
+    · have hpos : 0 ≤ L x := by
+        by_contra! h
+        exact he (hx.trans (thresholdSign_of_neg h).symm)
+      rw [hx, abs_of_nonneg hpos] at *
+      linarith
+  rwa [← div_eq_inv_mul, le_div_iff₀ (by positivity), one_mul]
+
 /-- A `±1`-valued function with all first-level coefficients at most `ε` has degree-one weight at
 most `2/π + O(ε)`; near equality forces closeness to the threshold of its degree-one part.
 [OD14, §5.4, The pi-over-two Theorem; KKMO07; MORS10]
 
 **Proof sketch.** Normalize the degree-one part and correlate it with `f`. Theorem 5.16 bounds the
 linear form's expected absolute value by `sqrt(2/π) + O(ε)`, yielding the weight bound. Near
-equality
-forces disagreement with its sign to occur only where the linear form is small; Berry-Esseen bounds
-that small-ball probability by `O(sqrt ε)`. -/
+equality bounds the correlation lost to sign disagreements. Split the disagreements at radius
+`sqrt ε`. Outside the window each disagreement costs at least twice the radius, and Berry–Esseen
+bounds the probability inside the window. -/
 theorem pi_over_two_theorem :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {n : ℕ} (f : BooleanFunc n) (ε : ℝ),
       isPmOne f → 0 ≤ ε → (∀ i : Fin n, |fourierCoeff f {i}| ≤ ε) →
         weightLevel 1 f ≤ 2 / Real.pi + C * ε ∧
         (2 / Real.pi - ε ≤ weightLevel 1 f →
-          IsClose f (fun x ↦ thresholdSign (degreeOnePart f x)) (C * Real.sqrt ε)) := sorry
+          IsClose f (fun x ↦ thresholdSign (degreeOnePart f x)) (C * Real.sqrt ε)) := by
+  obtain ⟨A, hA, habs⟩ := rademacher_abs_expectation
+  let s := Real.sqrt (2 / Real.pi)
+  let B := 140 + 2 * (2 + (standardGaussianPDF 0)⁻¹)
+  let C := 2 * A + 2 / s + 2 * standardGaussianPDF 0 + 4 * B / s + (A + 1) / s
+  have hs : 0 < s := Real.sqrt_pos.2 (by positivity)
+  have hs2 : s ^ 2 = 2 / Real.pi := Real.sq_sqrt (by positivity)
+  have hsle : s ^ 2 / 2 ≤ 1 := by
+    rw [hs2]
+    have h : (2 : ℝ) / Real.pi ≤ 1 := (div_le_iff₀ Real.pi_pos).2 (by simpa using Real.two_le_pi)
+    linarith
+  have hφ := (standardGaussianPDF_pos 0).le
+  have hB : 0 ≤ B := by dsimp [B]; positivity
+  have hclose : 0 ≤ 2 * standardGaussianPDF 0 + 4 * B / s + (A + 1) / s := by positivity
+  have hC : 0 ≤ C := by dsimp only [C]; positivity
+  have htrivial {n : ℕ} (f : BooleanFunc n) {ε : ℝ} (hε : 0 ≤ ε)
+      (hlarge : s ^ 2 / 2 ≤ ε) :
+      IsClose f (fun x ↦ thresholdSign (degreeOnePart f x)) (C * Real.sqrt ε) := by
+    have hsqrt := Real.sqrt_nonneg ε
+    have hsd : s / 2 ≤ Real.sqrt ε := by nlinarith [Real.sq_sqrt hε]
+    have hone : 1 ≤ (2 / s) * Real.sqrt ε := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hs]
+      linarith
+    exact (disagreementProbability_le_one _ _).trans (hone.trans
+      (mul_le_mul_of_nonneg_right (by
+        dsimp only [C]
+        linarith only [hA, hclose]) hsqrt))
+  refine ⟨C, hC, ?_⟩
+  intro n f ε hf hε hcoef
+  let r := Real.sqrt (weightLevel 1 f)
+  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
+  have hr2 : r ^ 2 = weightLevel 1 f := Real.sq_sqrt (weightLevel_nonneg _ _)
+  rcases hr0.eq_or_lt with hr | hr
+  · rw [← hr2, ← hs2, ← hr, zero_pow (by decide : (2 : ℕ) ≠ 0)]
+    constructor
+    · positivity
+    · intro hnear
+      exact htrivial f hε (by nlinarith)
+  let a : Fin n → ℝ := fun i ↦ fourierCoeff f {i} / r
+  let L : BooleanFunc n := fun x ↦ ∑ i, a i * boolToSign (x i)
+  obtain ⟨ha, hscale, hcorrL⟩ := normalize_degreeOne f hr hr2
+  have hreg (i : Fin n) : |a i| ≤ ε / r := by
+    dsimp [a]
+    rw [abs_div, abs_of_pos hr]
+    exact div_le_div_of_nonneg_right (hcoef i) hr.le
+  have habsL : expect (fun x ↦ |L x|) - s ≤ A * (ε / r) :=
+    (abs_le.mp (habs a ha hreg)).2
+  have hcorr : r * (r - s) ≤ A * ε := by
+    have hle : r ≤ expect (fun x ↦ |L x|) := by
+      calc
+        r = expect (fun x ↦ f x * L x) := hcorrL.symm
+        _ ≤ _ := expect_mono fun x ↦ pmOne_mul_le_abs (hf x) (L x)
+    calc
+      r * (r - s) ≤ r * (A * (ε / r)) := by gcongr; linarith
+      _ = A * ε := by field_simp
+  constructor
+  · rw [← hs2, ← hr2]
+    have hCA : 2 * A ≤ C := by
+      dsimp only [C]
+      linarith only [hclose, show 0 ≤ 2 / s by positivity]
+    have hupper : r ^ 2 ≤ s ^ 2 + 2 * A * ε := by
+      rcases le_or_gt r s with hrs | hrs
+      · nlinarith [mul_nonneg (sub_nonneg.mpr hrs) (add_nonneg hr0 hs.le),
+          mul_nonneg hA hε]
+      · nlinarith [sq_nonneg (r - s)]
+    exact hupper.trans (add_le_add_left (mul_le_mul_of_nonneg_right hCA hε) _)
+  intro hnear
+  let d := Real.sqrt ε
+  have hd0 : 0 ≤ d := Real.sqrt_nonneg _
+  have hd2 : d ^ 2 = ε := Real.sq_sqrt hε
+  by_cases hlarge : s ^ 2 / 2 ≤ ε
+  · exact htrivial f hε hlarge
+  have hrlo : s / 2 ≤ r := by
+    rw [← hs2, ← hr2] at hnear
+    by_contra! h
+    nlinarith [mul_nonneg hr0 (sub_nonneg.mpr h.le)]
+  have hd : 0 < d := by
+    apply Real.sqrt_pos.2
+    by_contra! hz
+    have he : ε = 0 := le_antisymm hz hε
+    simp only [he, abs_nonpos_iff] at hcoef
+    have hzero : weightLevel 1 f = 0 := by simp [weightLevel_one_eq_sum_singleton, hcoef]
+    rw [← hs2, he, hzero, sub_zero] at hnear
+    nlinarith
+  have hεd : ε ≤ d := by nlinarith [show ε ≤ 1 from (lt_of_not_ge hlarge).le.trans hsle]
+  have hdiv : ε / r ≤ (2 / s) * ε := by
+    rw [div_mul_eq_mul_div, div_le_div_iff₀ hr hs]
+    nlinarith [mul_nonneg hε (show 0 ≤ 2 * r - s by linarith)]
+  have hdef : expect (fun x ↦ |L x|) - expect (fun x ↦ f x * L x) ≤
+      (A + 1) * (ε / r) := by
+    have hm : r * (s - r) ≤ ε := by
+      rw [← hs2, ← hr2] at hnear
+      rcases le_or_gt r s with h | h
+      · nlinarith [mul_nonneg hs.le (sub_nonneg.mpr h)]
+      · nlinarith [mul_nonpos_of_nonneg_of_nonpos hr0 (sub_nonpos.mpr h.le)]
+    have hk : s - r ≤ ε / r := (le_div_iff₀ hr).2 (by linarith)
+    rw [show expect (fun x ↦ f x * L x) = r from hcorrL]
+    linarith only [habsL, hk]
+  have hwindow := expect_rademacher_window_le a ha (div_nonneg hε hr.le) hreg hd0
+  have hwindow' : expect (fun x ↦ if |L x| ≤ d then 1 else 0) ≤
+      (2 * standardGaussianPDF 0 + 4 * B / s) * d := by
+    change expect (fun x ↦ if |L x| ≤ d then 1 else 0) ≤ _ at hwindow
+    have h := mul_le_mul_of_nonneg_left
+      (hdiv.trans (mul_le_mul_of_nonneg_left hεd (by positivity : 0 ≤ 2 / s)))
+      (show 0 ≤ 2 * B by positivity)
+    change expect (fun x ↦ if |L x| ≤ d then 1 else 0) ≤
+      2 * standardGaussianPDF 0 * d + 2 * B * (ε / r) at hwindow
+    calc
+      _ ≤ 2 * standardGaussianPDF 0 * d + 2 * B * (ε / r) := hwindow
+      _ ≤ 2 * standardGaussianPDF 0 * d + 2 * B * ((2 / s) * d) := add_le_add_left h _
+      _ = _ := by ring
+  have hdef' : (expect (fun x ↦ |L x|) - expect (fun x ↦ f x * L x)) / (2 * d) ≤
+      ((A + 1) / s) * d := by
+    apply (div_le_iff₀ (by positivity)).2
+    refine hdef.trans ((mul_le_mul_of_nonneg_left hdiv (by positivity)).trans_eq ?_)
+    rw [← hd2]
+    ring
+  change disagreementProbability f (fun x ↦ thresholdSign (degreeOnePart f x)) ≤ C * d
+  simp_rw [hscale, thresholdSign_mul_of_pos hr]
+  change disagreementProbability f (fun x ↦ thresholdSign (L x)) ≤ C * d
+  calc
+    _ ≤ _ := disagreement_le_window_add_defect hf hd
+    _ ≤ (2 * standardGaussianPDF 0 + 4 * B / s) * d + ((A + 1) / s) * d :=
+      add_le_add hwindow' hdef'
+    _ ≤ C * d := by
+      have hbase : 0 ≤ (2 * A + 2 / s) * d := by positivity
+      dsimp only [C]
+      linarith only [hbase]
 
 /-! ## A sharp FKN consequence -/
 

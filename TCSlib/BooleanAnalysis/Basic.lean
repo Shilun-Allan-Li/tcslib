@@ -101,6 +101,10 @@ lemma expect_eq_fintypeExpect (f : BooleanFunc n) : expect f = 𝔼 x, f x := by
 noncomputable def innerProduct (f g : BooleanFunc n) : ℝ :=
   expect (fun x ↦ f x * g x)
 
+/-- The Boolean inner product is the expectation of the pointwise product. -/
+lemma innerProduct_eq (f g : BooleanFunc n) :
+    innerProduct f g = expect (fun x ↦ f x * g x) := rfl
+
 scoped notation "⟪" f ", " g "⟫_𝔹" => innerProduct f g
 
 /-- Defines the `L²` norm of a Boolean function by `‖f‖ = √(⟪f, f⟫)`.
@@ -232,6 +236,16 @@ lemma chiS_mul_chiS (S T : Finset (Fin n)) (x : BoolCube n) :
 **Source:** [OD14, §1.2]. -/
 noncomputable def fourierCoeff (f : BooleanFunc n) (S : Finset (Fin n)) : ℝ :=
   innerProduct f (chiS S)
+
+/-- A Fourier coefficient is the uniform weighted sum against its Walsh character.
+[OD14, §1.2] -/
+lemma fourierCoeff_eq (f : BooleanFunc n) (S : Finset (Fin n)) :
+    fourierCoeff f S = uniformWeight n * ∑ x : BoolCube n, f x * chiS S x := rfl
+
+/-- A Fourier coefficient is the expectation against its Walsh character.
+[OD14, §1.2] -/
+lemma fourierCoeff_eq_expect (f : BooleanFunc n) (S : Finset (Fin n)) :
+    fourierCoeff f S = expect (fun x ↦ f x * chiS S x) := rfl
 
 scoped notation f "̂(" S ")" => fourierCoeff f S
 
@@ -521,6 +535,11 @@ lemma flipBit_ne (x : BoolCube n) (i j : Fin n) (h : i ≠ j) :
 **Source:** [OD14, §2.1]. -/
 noncomputable def influence (i : Fin n) (f : BooleanFunc n) : ℝ :=
   expect (fun x ↦ (f x - f (flipBit x i)) ^ 2 / 4)
+
+/-- Coordinate influence is the expected squared change under a bit flip, divided by four.
+[OD14, §2.1] -/
+lemma influence_eq (i : Fin n) (f : BooleanFunc n) :
+    influence i f = expect (fun x ↦ (f x - f (flipBit x i)) ^ 2 / 4) := rfl
 
 /-- Each coordinate influence is nonnegative, since it is the expectation of
 a squared difference divided by four. [OD14, §2.1] -/

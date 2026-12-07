@@ -1,7 +1,14 @@
+/-
+Copyright (c) 2026 TCSlib Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: TCSlib Contributors
+-/
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.Nat.Choose.Sum
 import TCSlib.BooleanAnalysis.ThresholdFunctions.Basic
+import TCSlib.BooleanAnalysis.ThresholdFunctions.Majority.LimitTail
+import TCSlib.BooleanAnalysis.ThresholdFunctions.Majority.Coefficient
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false
@@ -27,6 +34,12 @@ majority function.
 * `majority_weight_tendsto` identifies the limiting level weights.
 * `majority_weight_asymptotics` records the fixed-level and tail asymptotics.
 
+## Contents
+
+* `Majority.Coefficient` proves the exact formula by the dimension recurrence.
+* `Majority.CentralBinomial` supplies the Wallis bounds.
+* `Majority.LimitTail` estimates the limiting weights and their tail.
+
 ## References
 
 * [OD14] Ryan O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014;
@@ -35,21 +48,13 @@ majority function.
 * [Kal02] G. Kalai, A Fourier-theoretic perspective on the Condorcet paradox, 2002.
 -/
 
-open scoped BigOperators
+open Filter
+open scoped BigOperators Topology
 
 namespace BooleanAnalysis
 namespace ThresholdFunctions
 
-/-! ## Limiting level weights -/
-
-/-- The coefficient of `ρᵏ` in `(2/π) * arcsin ρ`, equivalently the limiting level-`k`
-Fourier weight of majority. It is zero on even levels.
-
-[OD14, Eq. (5.10)] -/
-noncomputable def majorityLimitWeight (k : ℕ) : ℝ :=
-  if Odd k then
-    4 / (Real.pi * k * 2 ^ k) * Nat.choose (k - 1) ((k - 1) / 2)
-  else 0
+open MajoritySpectrum
 
 /-! ## Elementary properties of majority -/
 
@@ -131,7 +136,10 @@ lemma sum_weightLevel_eq_one {n : ℕ} {f : BooleanFunc n} (hf : isPmOne f) :
 
 /-- Summation by parts: if the partial sums of `b` never exceed those of `a`, the two sequences
 have the same total mass, and the weights `ρ ^ k` are nonincreasing, then `b` has the smaller
-generating-function value. -/
+generating-function value.
+
+**Proof sketch.** Abel summation writes the difference as nonnegative prefix differences
+weighted by successive drops in the geometric sequence. The total-mass term vanishes. -/
 lemma sum_pow_mul_le_of_prefix_le {N : ℕ} {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (a b : ℕ → ℝ)
     (hpre : ∀ j, j ≤ N → ∑ k ∈ Finset.range j, b k ≤ ∑ k ∈ Finset.range j, a k)
     (htot : ∑ k ∈ Finset.range N, b k = ∑ k ∈ Finset.range N, a k) :
@@ -174,16 +182,19 @@ theorem majority_fourierCoeff_even (m : ℕ) (S : Finset (Fin (2 * m + 1)))
 /-- For an odd set `S`, the Fourier coefficient of majority has the stated binomial formula.
 [OD14, Thm. 5.19; Tit62]
 
-**Proof sketch.** Differentiate majority in one coordinate; the derivative is the indicator of the
-middle Hamming slice. Evaluate the noise operator on this slice at the all-ones point in two ways:
-probabilistically and through its Fourier expansion. Equating polynomial coefficients gives the
-formula. -/
+**Proof sketch.** At the top level the last-coordinate half-difference detects the middle
+Hamming slice, where the remaining full character is constant. At lower levels, adding two
+coordinates multiplies the coefficient and the binomial formula by the same factor. -/
 theorem majority_fourierCoeff_odd (m : ℕ) (S : Finset (Fin (2 * m + 1)))
     (hS : Odd S.card) :
     fourierCoeff (majority m) S =
       (-1 : ℝ) ^ ((S.card - 1) / 2) *
         (Nat.choose m ((S.card - 1) / 2) / Nat.choose (2 * m) (S.card - 1) : ℝ) *
-          (Nat.choose (2 * m) m / 2 ^ (2 * m) : ℝ) := sorry
+          (Nat.choose (2 * m) m / 2 ^ (2 * m) : ℝ) := (by
+  obtain ⟨p, hp⟩ := hS
+  rw [hp, show (2 * p + 1 - 1) / 2 = p by omega, show 2 * p + 1 - 1 = 2 * p by omega]
+  exact majority_fourierCoeff_card_odd m S p hp
+)
 
 /-- The common magnitude `C(m, p) / C(2m, 2p)` of the level-`(2p+1)` majority coefficients is
 invariant under `p ↦ m - p`. -/
@@ -226,7 +237,10 @@ lemma majority_weightLevel_even (m k : ℕ) (hk : Even k) : weightLevel k (major
   · exact if_neg hS
 
 /-- On an odd level all Fourier coefficients of majority share the same absolute value, so the
-level weight is the number of sets of that size times the square of the common value. -/
+level weight is the number of sets of that size times the square of the common value.
+
+**Proof sketch.** Squares erase the sign in the coefficient formula. Count the remaining
+terms by the cardinality of the fixed-size powerset. -/
 lemma majority_weightLevel_odd (m k : ℕ) (hk : Odd k) :
     weightLevel k (majority m)
       = (Nat.choose (2 * m + 1) k : ℝ) *
@@ -264,7 +278,7 @@ lemma majority_weightLevel_odd (m k : ℕ) (hk : Odd k) :
 /-- Complementary Fourier levels of majority are related by the corresponding binomial ratio.
 [OD14, Cor. 5.20]
 
-**Proof.** All coefficients on a given odd level have the same absolute value, so each level weight
+**Proof sketch.** All coefficients on a given odd level have the same absolute value, so each level weight
 is a binomial count times that common square; the two counts differ exactly by the factor
 `k / (2m + 2 - k)`. -/
 theorem majority_weight_duality (m k : ℕ) (hk : k ≤ 2 * m + 1) :
@@ -340,12 +354,7 @@ theorem majority_weight_strictAnti (m k : ℕ) (hkodd : Odd k) (hk : k ≤ 2 * m
     exact_mod_cast choose_add_two_mul (N := 2 * (p + w)) (a := 2 * w) (by ring)
   have I4 : ((2 * (p + w) + 2).choose (p + w + 1) : ℝ) * ((p + w) + 1) =
       2 * (2 * (p + w)).choose (p + w) * (2 * (p + w) + 1) := by
-    have h := Nat.succ_mul_centralBinom_succ (p + w)
-    rw [Nat.centralBinom, Nat.centralBinom, show 2 * (p + w + 1) = 2 * (p + w) + 2 by ring] at h
-    have h' : ((p + w + 1 : ℕ) : ℝ) * (2 * (p + w) + 2).choose (p + w + 1) =
-        2 * (2 * (p + w) + 1 : ℕ) * (2 * (p + w)).choose (p + w) := by exact_mod_cast h
-    push_cast at h'
-    linear_combination h'
+    simpa only [Nat.cast_add] using central_choose_succ_mul_cast (p + w)
   -- Positivity of the binomial coefficients in the smaller dimension.
   have hA : (0 : ℝ) < (2 * (p + w) + 1).choose (2 * p + 1) := by
     exact_mod_cast Nat.choose_pos (by omega)
@@ -385,23 +394,119 @@ theorem majority_weight_strictAnti (m k : ℕ) (hkodd : Odd k) (hk : k ≤ 2 * m
         refine mul_lt_of_lt_one_right hW₀ ((div_lt_one (by positivity)).mpr ?_)
         nlinarith
 
+open scoped Nat
+
+/-- Cancelling factorials yields a balanced binomial identity. -/
+private lemma choose_sq_mul_central (p w : ℕ) :
+    ((p + w).choose p : ℝ) ^ 2 * (2 * (p + w)).choose (p + w) =
+      (2 * (p + w)).choose (2 * p) * (2 * p).choose p * (2 * w).choose w := by
+  have choose_eq {n k : ℕ} (hk : k ≤ n) :
+      (n.choose k : ℝ) = (n ! : ℝ) / ((k ! : ℝ) * ((n - k)! : ℝ)) := by
+    rw [eq_div_iff (by positivity), ← mul_assoc]
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk
+  rw [choose_eq (show p ≤ p + w by omega),
+    choose_eq (show p + w ≤ 2 * (p + w) by omega),
+    choose_eq (show 2 * p ≤ 2 * (p + w) by omega),
+    choose_eq (show p ≤ 2 * p by omega), choose_eq (show w ≤ 2 * w by omega)]
+  simp only [show p + w - p = w by omega, show 2 * (p + w) - (p + w) = p + w by omega,
+    show 2 * (p + w) - 2 * p = 2 * w by omega,
+    show 2 * p - p = p by omega, show 2 * w - w = w by omega]
+  field_simp
+
+/-- The odd level weight factors into three normalized central binomial coefficients.
+[OD14, Thm. 5.22 (proof)]
+
+**Proof sketch.** Separate the choice of the last coordinate from the binomial coefficient
+counting the level, then cancel factorials and collect the powers of two. -/
+private lemma majority_weightLevel_factor (p w : ℕ) :
+    weightLevel (2 * p + 1) (majority (p + w)) =
+      (2 * ((p + w : ℕ) : ℝ) + 1) / (2 * (p : ℝ) + 1) *
+        normalizedCentralBinom p * normalizedCentralBinom w * normalizedCentralBinom (p + w) := by
+  have hchoose : ((2 * (p + w) + 1).choose (2 * p + 1) : ℝ) =
+      (2 * ((p + w : ℕ) : ℝ) + 1) * (2 * (p + w)).choose (2 * p) / (2 * (p : ℝ) + 1) := by
+    rw [eq_div_iff (by positivity)]
+    exact_mod_cast (Nat.succ_mul_choose_eq (2 * (p + w)) (2 * p)).symm
+  rw [majority_weightLevel_odd _ _ ⟨p, rfl⟩, show 2 * p + 1 - 1 = 2 * p by omega,
+    show 2 * p / 2 = p by omega, hchoose, normalizedCentralBinom_eq, normalizedCentralBinom_eq,
+    normalizedCentralBinom_eq]
+  have hpows : (2 : ℝ) ^ (2 * (p + w)) = 2 ^ (2 * p) * 2 ^ (2 * w) := by
+    rw [Nat.mul_add, pow_add]
+  rw [hpows]
+  have hc : (0 : ℝ) < (2 * (p + w)).choose (2 * p) := by
+    exact_mod_cast Nat.choose_pos (show 2 * p ≤ 2 * (p + w) by omega)
+  field_simp [hc.ne']
+  linear_combination
+    ((2 * (p + w)).choose (p + w) : ℝ) * choose_sq_mul_central p w
+
+private lemma tendsto_const_div_odd (a : ℝ) :
+    Tendsto (fun m : ℕ ↦ a / (2 * (m : ℝ) + 1)) atTop (𝓝 0) :=
+  tendsto_const_nhds.div_atTop <| tendsto_atTop_mono
+    (fun m ↦ by linarith [Nat.cast_nonneg (α := ℝ) m]) tendsto_natCast_atTop_atTop
+
+/-- The finite odd-level weight is its limiting value times the two remaining Wallis factors. -/
+private lemma majority_weightLevel_eq_ratio (p w : ℕ) :
+    weightLevel (2 * p + 1) (majority (p + w)) = majorityLimitWeight (2 * p + 1) *
+      (Real.pi * (2 * ((p + w : ℕ) : ℝ) + 1) / 2 *
+        normalizedCentralBinom w * normalizedCentralBinom (p + w)) := by
+  rw [majority_weightLevel_factor, majorityLimitWeight_odd]
+  field_simp [Real.pi_ne_zero]
+
+/-- The Wallis factor bound transfers to the weight when the level is below the midpoint. -/
+private lemma majority_weight_bounds (m k : ℕ) (hk : Odd k) (hm : k ≤ (2 * m + 1) / 2) :
+    majorityLimitWeight k ≤ weightLevel k (majority m) ∧
+      weightLevel k (majority m) ≤ (1 + 2 * (k : ℝ) / (2 * m + 1)) * majorityLimitWeight k := by
+  obtain ⟨p, rfl⟩ := hk
+  obtain ⟨w, rfl⟩ : ∃ w, m = p + w := ⟨m - p, by omega⟩
+  have hkreal : 2 * (p : ℝ) + 1 ≤ (2 * ((p + w : ℕ) : ℝ) + 1) / 2 := by
+    apply (le_div_iff₀ (by norm_num : (0:ℝ) < 2)).mpr
+    exact_mod_cast (show (2 * p + 1) * 2 ≤ 2 * (p + w) + 1 by omega)
+  obtain ⟨hl, hu⟩ := central_ratio_bounds p w hkreal
+  have hn : 0 ≤ majorityLimitWeight (2 * p + 1) := by
+    rw [majorityLimitWeight_odd]
+    exact div_nonneg (mul_nonneg (by positivity) (normalizedCentralBinom_pos p).le)
+      (by positivity)
+  rw [majority_weightLevel_eq_ratio]
+  constructor
+  · exact le_mul_of_one_le_right hn hl
+  · rw [mul_comm (1 + _)]
+    push_cast
+    exact mul_le_mul_of_nonneg_left (by push_cast at hu; simpa only [mul_add, mul_one] using hu) hn
+
 /-- Each fixed odd Fourier level of majority converges to the matching coefficient in
 `(2/π) * arcsin ρ`, with the chapter's finite-dimensional error bound.
 [OD14, Thm. 5.22]
 
 **Proof sketch.** Divide the exact level-weight formula by `majorityLimitWeight k`. The quotient is
-a ratio of normalized central binomial coefficients, which increases to one by Stirling's formula.
-Elementary estimates on the quotient yield the explicit factor `1 + 2k/n`. -/
+a product of two normalized central binomial coefficients times `π n / 2`. Wallis bounds this
+ratio between one and `1 + 2k/n` below the midpoint. Squeezing gives convergence for fixed `k`. -/
 theorem majority_weight_tendsto (k : ℕ) (hkodd : Odd k) :
     Filter.Tendsto (fun m : ℕ ↦ weightLevel k (majority m)) Filter.atTop
       (nhds (majorityLimitWeight k)) ∧
     ∀ m : ℕ, k ≤ (2 * m + 1) / 2 →
       majorityLimitWeight k ≤ weightLevel k (majority m) ∧
         weightLevel k (majority m) ≤
-          (1 + 2 * (k : ℝ) / (2 * m + 1)) * majorityLimitWeight k := sorry
+          (1 + 2 * (k : ℝ) / (2 * m + 1)) * majorityLimitWeight k := (by
+  refine ⟨?_, fun m ↦ majority_weight_bounds m k hkodd⟩
+  have hbounds : ∀ᶠ m : ℕ in atTop,
+      majorityLimitWeight k ≤ weightLevel k (majority m) ∧
+        weightLevel k (majority m) ≤ (1 + 2 * (k : ℝ) / (2 * m + 1)) * majorityLimitWeight k := by
+    filter_upwards [eventually_ge_atTop k] with m hm
+    exact majority_weight_bounds m k hkodd (by omega)
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (g := fun _ ↦ majorityLimitWeight k)
+    (h := fun m : ℕ ↦ (1 + 2 * (k : ℝ) / (2 * m + 1)) * majorityLimitWeight k)
+  · simpa only [add_zero, one_mul] using
+      ((tendsto_const_nhds (x := (1 : ℝ))).add
+        (tendsto_const_div_odd (2 * k))).mul_const (majorityLimitWeight k)
+  · exact hbounds.mono fun _ h ↦ h.1
+  · exact hbounds.mono fun _ h ↦ h.2
+)
 
 /-- The total Fourier weight of majority on the levels below `j` decreases when two variables are
-added. -/
+added.
+
+**Proof sketch.** Compare each level that occurs in the smaller cube. A prefix containing all
+of its levels already has weight one by Parseval, which also bounds the larger prefix. -/
 lemma majority_prefix_weight_le (m : ℕ) :
     ∀ j, j ≤ 2 * (m + 1) + 2 →
       ∑ k ∈ Finset.range j, weightLevel k (majority (m + 1))
@@ -438,7 +543,11 @@ lemma majority_prefix_weight_le (m : ℕ) :
     exact hb
 
 /-- At nonnegative correlation the noise stability of majority decreases as two variables are
-added. [OD14, Cor. 5.21] -/
+added. [OD14, Cor. 5.21]
+
+**Proof sketch.** Express both stabilities as generating functions of their level weights.
+Parseval gives equal total mass, and summation by parts transfers the prefix comparison to
+the generating functions. -/
 theorem majority_noiseStability_antitone {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (m : ℕ) :
     noiseStability ρ (majority (m + 1)) ≤ noiseStability ρ (majority m) := by
   have hNa : ∀ g : ℕ → ℝ, ∑ k ∈ Finset.range (2 * m + 1 + 1), g k * weightLevel k (majority m)
@@ -463,19 +572,329 @@ theorem majority_noiseStability_antitone {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ
   rw [hstaba, hstabb]
   exact sum_pow_mul_le_of_prefix_le hρ0 hρ1 _ _ (majority_prefix_weight_le m) htot
 
+/-! ## Uniform level and tail asymptotics -/
+
+/-- An even-length sum with vanishing even terms can be grouped by odd indices. -/
+private lemma sum_odd_levels (f : ℕ → ℝ) (heven : ∀ j, f (2 * j) = 0) (r : ℕ) :
+    ∑ j ∈ Finset.range (2 * r), f j = ∑ j ∈ Finset.range r, f (2 * j + 1) := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [show 2 * (r + 1) = 2 * r + 1 + 1 by omega, Finset.sum_range_succ,
+      Finset.sum_range_succ, heven, add_zero, ih, Finset.sum_range_succ]
+
+/-- Parseval pairs the lower odd levels with the reflected upper odd levels. -/
+private lemma majority_sum_paired_odd (r : ℕ) :
+    ∑ p ∈ Finset.range (r + 1),
+      (weightLevel (2 * p + 1) (majority (2 * r + 1)) +
+        weightLevel (2 * (2 * r + 1 - p) + 1) (majority (2 * r + 1))) = 1 := by
+  let f := fun p : ℕ ↦ weightLevel (2 * p + 1) (majority (2 * r + 1))
+  change ∑ p ∈ Finset.range (r + 1), (f p + f (2 * r + 1 - p)) = 1
+  rw [Finset.sum_add_distrib,
+    ← Finset.sum_range_reflect (fun i ↦ f (2 * r + 1 - i)) (r + 1)]
+  have hrefl : (∑ p ∈ Finset.range (r + 1), f (2 * r + 1 - (r + 1 - 1 - p))) =
+      ∑ p ∈ Finset.range (r + 1), f ((r + 1) + p) := by
+    refine Finset.sum_congr rfl (fun p hp ↦ congrArg f ?_)
+    rw [Finset.mem_range] at hp
+    omega
+  rw [hrefl, ← Finset.sum_range_add, show r + 1 + (r + 1) = (2 * r + 1) + 1 by omega]
+  exact (sum_odd_levels (fun k ↦ weightLevel k (majority (2 * r + 1)))
+    (fun j ↦ majority_weightLevel_even _ _ ⟨j, by ring⟩) _).symm.trans
+      (sum_weightLevel_eq_one (majority_isPmOne (2 * r + 1)))
+
+/-- The paired lower and upper odd weights exceed the limiting lower weight by at most
+six times the limiting weight times its degree-to-dimension ratio.
+
+**Proof sketch.** Bound the low level by the finite-dimensional estimate. Duality expresses
+the high level as a multiple of the low level, and its denominator is at least half the arity. -/
+private lemma majority_paired_weight_error
+    (r p : ℕ) (hp : p < r + 1) :
+    0 ≤ (weightLevel (2 * p + 1) (majority (2 * r + 1)) +
+      weightLevel (2 * (2 * r + 1 - p) + 1) (majority (2 * r + 1))) -
+      majorityLimitWeight (2 * p + 1) ∧
+    (weightLevel (2 * p + 1) (majority (2 * r + 1)) +
+      weightLevel (2 * (2 * r + 1 - p) + 1) (majority (2 * r + 1))) -
+      majorityLimitWeight (2 * p + 1) ≤
+        (6 / (2 * ((2 * r + 1 : ℕ) : ℝ) + 1)) *
+          ((2 * (p : ℝ) + 1) * majorityLimitWeight (2 * p + 1)) := by
+  let m := 2 * r + 1
+  let k := 2 * p + 1
+  let q := 2 * (m - p) + 1
+  have hk : k ≤ (2 * m + 1) / 2 := by dsimp [k, m]; omega
+  have h := majority_weight_bounds m k ⟨p, rfl⟩ hk
+  have hL : 0 ≤ majorityLimitWeight k := by
+    change 0 ≤ majorityLimitWeight (2 * p + 1)
+    rw [majorityLimitWeight_odd]
+    exact div_nonneg (mul_nonneg (by positivity) (normalizedCentralBinom_pos p).le) (by positivity)
+  have hq : 2 * m + 2 - k = q := by dsimp [m, k, q]; omega
+  have hqR : (2 : ℝ) * m + 2 - k = (q : ℝ) := by
+    have he := congrArg (fun n : ℕ ↦ (n : ℝ)) hq
+    push_cast [Nat.cast_sub (show k ≤ 2 * m + 2 by omega)] at he
+    exact he
+  have hcast : (k : ℝ) = 2 * (p : ℝ) + 1 := by simp [k]
+  have hkn : (2 : ℝ) * k ≤ 2 * (m : ℝ) + 1 := by exact_mod_cast (show 2 * k ≤ 2 * m + 1 by omega)
+  have hsmall : 2 * (k : ℝ) / (2 * (m : ℝ) + 1) ≤ 1 :=
+    (div_le_one (by positivity)).mpr hkn
+  have hratio : (k : ℝ) / q ≤ 2 * (k : ℝ) / (2 * (m : ℝ) + 1) := by
+    have hqpos : 0 < (q : ℝ) := by dsimp [q]; positivity
+    apply (div_le_div_iff₀ hqpos (by positivity)).mpr
+    rw [← hqR]
+    nlinarith only [hkn, mul_nonneg (Nat.cast_nonneg (α := ℝ) k) (show
+      0 ≤ 2 * (m : ℝ) + 1 - 2 * k by linarith)]
+  have hW : weightLevel k (majority m) ≤ 2 * majorityLimitWeight k :=
+    h.2.trans (mul_le_mul_of_nonneg_right (by linarith) hL)
+  have hpaired : weightLevel q (majority m) ≤
+      (2 * (k : ℝ) / (2 * (m : ℝ) + 1)) * (2 * majorityLimitWeight k) := by
+    rw [← hq, majority_weight_duality m k (by omega), hqR]
+    exact mul_le_mul hratio hW (weightLevel_nonneg _ _) (by positivity)
+  change 0 ≤ (weightLevel k (majority m) + weightLevel q (majority m)) - majorityLimitWeight k ∧
+    (weightLevel k (majority m) + weightLevel q (majority m)) - majorityLimitWeight k ≤
+      (6 / (2 * (m : ℝ) + 1)) * ((2 * (p : ℝ) + 1) * majorityLimitWeight k)
+  refine ⟨by linarith [weightLevel_nonneg q (majority m), h.1], ?_⟩
+  rw [← hcast]
+  calc
+    _ ≤ ((1 + 2 * (k : ℝ) / (2 * (m : ℝ) + 1)) * majorityLimitWeight k +
+        (2 * (k : ℝ) / (2 * (m : ℝ) + 1)) * (2 * majorityLimitWeight k)) -
+        majorityLimitWeight k := by gcongr; exact h.2
+    _ = _ := by ring
+
+/-- The limiting weights of odd levels sum to one. Pairing the finite weights by duality
+bounds the deficit of a limiting prefix by a constant times a tie probability.
+
+**Proof sketch.** Pair each low odd level with its reflected high level. The errors relative to
+the limiting prefix sum are bounded by the sum of the degree-weighted limiting coefficients
+divided by the arity. The sum telescopes using the central binomial recurrence. -/
+private lemma tendsto_sum_majorityLimitWeight_one :
+    Filter.Tendsto (fun r : ℕ ↦ ∑ p ∈ Finset.range r, majorityLimitWeight (2 * p + 1))
+      Filter.atTop (nhds 1) := by
+  apply (Filter.tendsto_add_atTop_iff_nat 1).mp
+  apply tendsto_iff_dist_tendsto_zero.mpr
+  apply squeeze_zero (fun _ ↦ dist_nonneg)
+    (g := fun r : ℕ ↦ (12 / Real.pi) * normalizedCentralBinom (r + 1))
+  · intro r
+    have hsum := Finset.sum_le_sum fun p hp ↦
+      (majority_paired_weight_error r p (Finset.mem_range.mp hp)).2
+    have hsum0 := Finset.sum_nonneg fun p hp ↦
+      (majority_paired_weight_error r p (Finset.mem_range.mp hp)).1
+    rw [Finset.sum_sub_distrib, majority_sum_paired_odd] at hsum hsum0
+    rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg hsum0]
+    refine hsum.trans ?_
+    rw [← Finset.mul_sum]
+    have hmul (p : ℕ) : (2 * (p : ℝ) + 1) * majorityLimitWeight (2 * p + 1) =
+        (2 / Real.pi) * normalizedCentralBinom p := by
+      rw [majorityLimitWeight_odd, mul_comm, div_mul_cancel₀ _ (by positivity)]
+    simp_rw [hmul]
+    rw [← Finset.mul_sum, sum_normalizedCentralBinom]
+    push_cast
+    have hh : (2 * ((r : ℝ) + 1)) / (2 * (2 * (r : ℝ) + 1) + 1) ≤ 1 := by
+      rw [div_le_one (by positivity)]
+      linarith [Nat.cast_nonneg (α := ℝ) r]
+    calc
+      _ = (2 * ((r : ℝ) + 1) / (2 * (2 * (r : ℝ) + 1) + 1)) *
+          ((12 / Real.pi) * normalizedCentralBinom (r + 1)) := by ring
+      _ ≤ _ := mul_le_of_le_one_left
+        (mul_nonneg (by positivity) (normalizedCentralBinom_pos _).le) hh
+  · simpa using (((Filter.tendsto_add_atTop_iff_nat 1).mpr
+      tendsto_normalizedCentralBinom_zero).const_mul (12 / Real.pi))
+
+/-- Negative half-integer powers as reciprocals of powers of a square root. -/
+private lemma rpow_neg_half_nat {x : ℝ} (hx : 0 ≤ x) (a : ℕ) :
+    Real.rpow x (-(a : ℝ) / 2) = ((Real.sqrt x) ^ a)⁻¹ := by
+  change x ^ (-(a : ℝ) / 2) = _
+  rw [neg_div, Real.rpow_neg hx, show (a : ℝ) / 2 = (1 / 2) * a by ring,
+    Real.rpow_mul_natCast hx, Real.sqrt_eq_rpow]
+
+/-- The majority level estimate applies uniformly to a prefix when the odd arity is at least
+twice the squared endpoint. -/
+private lemma majority_asymptotic_prefix_range {m q p : ℕ}
+    (h : 2 * (2 * q + 1) ^ 2 ≤ 2 * m + 1) (hp : p ≤ q) :
+    2 * p + 1 ≤ (2 * m + 1) / 2 := by
+  have : 2 * q + 1 ≤ (2 * q + 1) ^ 2 := by nlinarith
+  omega
+
+/-- At dimension at least twice the squared level, the finite weight has relative error at
+most three over the level.
+
+**Proof sketch.** Multiply the relative bounds from Wallis and the finite-dimensional estimate.
+Each correction is bounded by the reciprocal degree. -/
+private lemma majority_weightLevel_relative {m q : ℕ} (h : 2 * (2 * q + 1) ^ 2 ≤ 2 * m + 1) :
+    let k : ℝ := 2 * (q : ℝ) + 1
+    let C : ℝ := (2 / Real.pi) ^ (3 / 2 : ℝ)
+    |weightLevel (2 * q + 1) (majority m) / (C / (Real.sqrt k) ^ 3) - 1| ≤ 3 / k := by
+  let k : ℝ := 2 * (q : ℝ) + 1
+  let n : ℝ := 2 * (m : ℝ) + 1
+  let A : ℝ := (2 / Real.pi) ^ (3 / 2 : ℝ) / (Real.sqrt k) ^ 3
+  have hA : 0 < A := by dsimp [A, k]; positivity
+  have hnk : 2 * k ^ 2 ≤ n := by
+    dsimp [k, n]
+    exact_mod_cast h
+  have hk : 1 ≤ k := by dsimp [k]; linarith [Nat.cast_nonneg (α := ℝ) q]
+  have hdiv : 2 * k / n ≤ 1 / k := by
+    rw [div_le_div_iff₀ (by dsimp [n]; positivity) (by linarith)]
+    convert hnk using 1 <;> ring
+  have hf := (majority_weight_tendsto (2 * q + 1) ⟨q, rfl⟩).2 m
+    (majority_asymptotic_prefix_range h le_rfl)
+  have hlimit := majorityLimitWeight_sqrt_bounds q
+  change |weightLevel (2 * q + 1) (majority m) / A - 1| ≤ 3 / k
+  rw [abs_of_nonneg (sub_nonneg.mpr ((le_div_iff₀ hA).mpr (by
+    rw [one_mul]; exact hlimit.1.trans hf.1))), sub_le_iff_le_add]
+  apply (div_le_iff₀ hA).mpr
+  calc
+    weightLevel (2 * q + 1) (majority m) ≤
+        (1 + 2 * k / n) * majorityLimitWeight (2 * q + 1) := by
+      simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one, ← mul_assoc]
+        using hf.2
+    _ ≤ (1 + 1 / k) * ((1 + 1 / k) * A) := by
+      exact mul_le_mul (by linarith) hlimit.2 (hA.le.trans hlimit.1) (by positivity)
+    _ ≤ (3 / k + 1) * A := by
+      rw [← mul_assoc]
+      apply mul_le_mul_of_nonneg_right _ hA.le
+      have hb : (1 / k) ^ 2 ≤ 1 / k := by
+        rw [pow_two]
+        exact mul_le_of_le_one_right (by positivity) ((div_le_one (by linarith)).mpr hk)
+      ring_nf at hb ⊢
+      linarith only [hb]
+
+/-- For a Boolean function, the tail is one minus the corresponding level prefix. -/
+private lemma fourierWeightAbove_eq_one_sub_prefix {n k : ℕ} {f : BooleanFunc n}
+    (hf : isPmOne f) (hk : k ≤ n) :
+    fourierWeightAbove k f = 1 - ∑ p ∈ Finset.range (k + 1), weightLevel p f := by
+  have h := sum_fourier_sq_eq_sum_weightLevel (fun p ↦ if k < p then (1 : ℝ) else 0) f
+  simp_rw [ite_mul, one_mul, zero_mul] at h
+  rw [fourierWeightAbove_eq, h, ← Finset.sum_filter]
+  have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range (n + 1))
+    (fun p ↦ k < p) (fun p ↦ weightLevel p f)
+  have hprefix : (Finset.range (n + 1)).filter (fun p ↦ ¬ k < p) = Finset.range (k + 1) := by
+    ext p
+    simp only [Finset.mem_filter, Finset.mem_range]
+    omega
+  rw [sum_weightLevel_eq_one hf, hprefix] at hsplit
+  linarith only [hsplit]
+
+/-- The prefix excess is nonnegative and bounded by a weighted sum of limiting coefficients.
+
+**Proof sketch.** Add the finite-dimensional error bound at each level. In the upper bound,
+multiplying by the level cancels the denominator in the limiting weight formula. -/
+private lemma majority_prefix_excess_bound (m q : ℕ) (h : 2 * (2 * q + 1) ^ 2 ≤ 2 * m + 1) :
+    let n : ℝ := 2 * (m : ℝ) + 1
+    let D := (∑ p ∈ Finset.range (q + 1), weightLevel (2 * p + 1) (majority m)) -
+      (∑ p ∈ Finset.range (q + 1), majorityLimitWeight (2 * p + 1))
+    0 ≤ D ∧
+      D ≤ (2 / n) * ((2 / Real.pi) * (2 * ((q + 1 : ℕ) : ℝ) * normalizedCentralBinom (q + 1))) := by
+  dsimp only
+  rw [← Finset.sum_sub_distrib]
+  have hb (p : ℕ) (hp : p ∈ Finset.range (q + 1)) :=
+    (majority_weight_tendsto (2 * p + 1) ⟨p, rfl⟩).2 m
+      (majority_asymptotic_prefix_range h (Nat.lt_succ_iff.mp (Finset.mem_range.mp hp)))
+  refine ⟨Finset.sum_nonneg fun p hp ↦ sub_nonneg.mpr (hb p hp).1, ?_⟩
+  rw [← sum_normalizedCentralBinom, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun p hp ↦ ?_
+  calc
+    _ ≤ (2 * ((2 * p + 1 : ℕ) : ℝ) / (2 * (m : ℝ) + 1)) *
+          majorityLimitWeight (2 * p + 1) := by linarith only [(hb p hp).2]
+    _ = _ := by
+      rw [majorityLimitWeight_odd]
+      push_cast
+      field_simp
+
+/-- With arity at least twice the squared level, the prefix error is at most two over the
+level times the leading asymptotic tail.
+
+**Proof sketch.** The weighted prefix bound grows at most as the square root of the level, and the
+prefix excess is bounded by this quantity divided by the arity. -/
+private lemma majority_prefix_excess_relative (m q : ℕ) (h : 2 * (2 * q + 1) ^ 2 ≤ 2 * m + 1) :
+    let k : ℝ := 2 * (q : ℝ) + 1
+    let C : ℝ := (2 / Real.pi) ^ (3 / 2 : ℝ)
+    let D := (∑ p ∈ Finset.range (q + 1), weightLevel (2 * p + 1) (majority m)) -
+      (∑ p ∈ Finset.range (q + 1), majorityLimitWeight (2 * p + 1))
+    0 ≤ D ∧ D ≤ (2 / k) * (C / Real.sqrt k) := by
+  let k : ℝ := 2 * (q : ℝ) + 1
+  let n : ℝ := 2 * (m : ℝ) + 1
+  let C : ℝ := (2 / Real.pi) ^ (3 / 2 : ℝ)
+  have hk : 0 < k := by dsimp [k]; positivity
+  have hn : 0 < n := by dsimp [n]; positivity
+  have hnk : 2 * k ^ 2 ≤ n := by
+    dsimp [k, n]
+    exact_mod_cast h
+  have hfrac : 4 * k / n ≤ 2 / k := by
+    rw [div_le_div_iff₀ hn hk]
+    nlinarith only [hnk]
+  have hb := majority_prefix_excess_bound m q h
+  refine ⟨hb.1, hb.2.trans ?_⟩
+  calc
+    _ ≤ (2 / n) * (2 * C * Real.sqrt k) :=
+      mul_le_mul_of_nonneg_left (majority_weighted_prefix_bound q) (by positivity)
+    _ = (4 * k / n) * (C / Real.sqrt k) := by
+      field_simp
+      nlinarith only [congrArg (fun t : ℝ ↦ C * t) (Real.sq_sqrt hk.le)]
+    _ ≤ _ := mul_le_mul_of_nonneg_right hfrac (by dsimp [C]; positivity)
+
+/-- The finite majority tail is within three over the level of its leading relative asymptotic.
+
+**Proof sketch.** By Parseval the tail excess is the negative of the prefix excess. Combine its
+bound with the estimate on the limiting tail. -/
+private lemma majority_weightAbove_relative (m q : ℕ)
+    (h : 2 * (2 * q + 1) ^ 2 ≤ 2 * m + 1) :
+    let k : ℝ := 2 * (q : ℝ) + 1
+    let C : ℝ := (2 / Real.pi) ^ (3 / 2 : ℝ)
+    |fourierWeightAbove (2 * q + 1) (majority m) / (C / Real.sqrt k) - 1| ≤ 3 / k := by
+  let k : ℝ := 2 * (q : ℝ) + 1
+  let C : ℝ := (2 / Real.pi) ^ (3 / 2 : ℝ)
+  let B := C / Real.sqrt k
+  have hB : 0 < B := by dsimp [B, k]; positivity
+  have hfinite := fourierWeightAbove_eq_one_sub_prefix (majority_isPmOne m)
+    (show 2 * q + 1 ≤ 2 * m + 1 by
+      have := majority_asymptotic_prefix_range h le_rfl
+      omega)
+  rw [show 2 * q + 1 + 1 = 2 * (q + 1) by omega,
+    sum_odd_levels (fun j ↦ weightLevel j (majority m))
+      (fun j ↦ majority_weightLevel_even m _ ⟨j, by omega⟩)] at hfinite
+  let T := 1 - ∑ p ∈ Finset.range (q + 1), majorityLimitWeight (2 * p + 1)
+  let F := fourierWeightAbove (2 * q + 1) (majority m)
+  have hL : |T / B - 1| ≤ 1 / k :=
+    by simpa only [T, B, C, k, majority_constant_eq_sqrt] using
+      limiting_tail_relative q tendsto_sum_majorityLimitWeight_one
+  have hdiff : |F / B - T / B| ≤ 2 / k := by
+    have hd := majority_prefix_excess_relative m q h
+    rw [div_sub_div_same F T B, abs_div, abs_of_pos hB, div_le_iff₀ hB]
+    change |fourierWeightAbove (2 * q + 1) (majority m) - T| ≤ _
+    rw [hfinite]
+    change |(1 - ∑ p ∈ Finset.range (q + 1), weightLevel (2 * p + 1) (majority m)) -
+      (1 - ∑ p ∈ Finset.range (q + 1), majorityLimitWeight (2 * p + 1))| ≤ _
+    rw [sub_sub_sub_cancel_left, ← abs_sub_comm, abs_of_nonneg hd.1]
+    exact hd.2
+  change |F / B - 1| ≤ 3 / k
+  calc
+    _ ≤ |F / B - T / B| + |T / B - 1| := abs_sub_le _ _ _
+    _ ≤ 2 / k + 1 / k := add_le_add hdiff hL
+    _ = _ := by ring
+
 /-- Uniformly when odd `k` grows and the odd majority arity `n = 2m+1` is at least `2k²`, the
 level-`k` weight and the tail above `k` have the Chapter 5 asymptotics. The existential constant is
 an explicit rendering of the two `O(1/k)` terms. [OD14, Cor. 5.23]
 
-**Proof sketch.** Apply `majority_weight_tendsto` uniformly under the dimension hypothesis, estimate
-the limiting binomial coefficient by Stirling's formula, and compare the sum of odd-level tails with
-the integral of `x⁻³ᐟ²`. -/
+**Proof sketch.** Wallis gives the relative estimate for each limiting odd level. The limiting
+tail telescopes against drops in the normalized central binomial coefficients. Compare the finite
+and limiting tails through their prefixes, whose difference is controlled by the sum of the
+degree-weighted limiting coefficients. -/
 theorem majority_weight_asymptotics :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ m k : ℕ, Odd k → 0 < k → 2 * k ^ 2 ≤ 2 * m + 1 →
       |weightLevel k (majority m) /
             ((2 / Real.pi) ^ (3 / 2 : ℝ) * Real.rpow k (-3 / 2 : ℝ)) - 1| ≤ C / k ∧
         |fourierWeightAbove k (majority m) /
-            ((2 / Real.pi) ^ (3 / 2 : ℝ) * Real.rpow k (-1 / 2 : ℝ)) - 1| ≤ C / k := sorry
+            ((2 / Real.pi) ^ (3 / 2 : ℝ) * Real.rpow k (-1 / 2 : ℝ)) - 1| ≤ C / k := (by
+  refine ⟨3, by positivity, ?_⟩
+  rintro m _ ⟨q, rfl⟩ _ h
+  constructor
+  · rw [show (-3 / 2 : ℝ) = -((3 : ℕ) : ℝ) / 2 by norm_num,
+      rpow_neg_half_nat (by positivity), ← div_eq_mul_inv]
+    push_cast
+    exact majority_weightLevel_relative h
+  · rw [show (-1 / 2 : ℝ) = -((1 : ℕ) : ℝ) / 2 by norm_num,
+      rpow_neg_half_nat (by positivity), pow_one, ← div_eq_mul_inv]
+    push_cast
+    exact majority_weightAbove_relative m q h
+)
 
 end ThresholdFunctions
 end BooleanAnalysis
