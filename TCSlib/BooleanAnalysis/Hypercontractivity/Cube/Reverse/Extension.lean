@@ -55,14 +55,6 @@ lemma extend_reverse_bonami_beckner (p q ρ : ℝ)
     (f : BooleanFunc n) (hf : IsNonnegative f) :
     lpMean q (noiseOp ρ f) ≥ lpMean p f := by
   classical
-  have mean_nonneg (r : ℝ) (u : BooleanFunc n) : 0 ≤ lpMean r u := by
-    unfold lpMean
-    split_ifs
-    · exact le_rfl
-    · positivity
-    · exact Real.rpow_nonneg (by
-        rw [expect_eq_fintypeExpect]
-        exact Finset.expect_nonneg fun x _ ↦ Real.rpow_nonneg (abs_nonneg _) r) _
   have noise_strict_pos : ∀ (R : ℝ), 0 ≤ R → R < 1 →
       ∀ (u : BooleanFunc n), IsNonnegative u → (∃ y, 0 < u y) →
         ∀ x, 0 < noiseOp R u x := by
@@ -181,7 +173,7 @@ lemma extend_reverse_bonami_beckner (p q ρ : ℝ)
     by_cases hz : ∃ x, u x = 0
     · have hright : lpMean P u = 0 := by simp [lpMean, hz, hP.le]
       rw [hright]
-      exact mean_nonneg Q _
+      exact lpMean_nonneg_all Q _
     · have hupos : ∀ x, 0 < u x :=
         fun x ↦ (hu x).lt_of_ne (Ne.symm (not_exists.mp hz x))
       have hratio_lt : (1 - P) / (1 - Q) < 1 := by
@@ -291,7 +283,7 @@ lemma extend_reverse_bonami_beckner (p q ρ : ℝ)
       rw [hnormg] at hBB
       have hmul : lpMean P u ≤ lpMean P u * lpMean P' (noiseOp R g) := by
         simpa only [mul_one] using
-          mul_le_mul_of_nonneg_left hBB (mean_nonneg P u)
+          mul_le_mul_of_nonneg_left hBB (lpMean_nonneg_all P u)
       have hA : A = lpMean Q H := by
         dsimp [A]
         rw [lpMean]
@@ -309,7 +301,7 @@ lemma extend_reverse_bonami_beckner (p q ρ : ℝ)
     by_cases hz : ∃ x, u x = 0
     · have hright : lpMean 0 u = 0 := by simp [lpMean, hz]
       rw [hright]
-      exact mean_nonneg Q _
+      exact lpMean_nonneg_all Q _
     · have hupos : ∀ x, 0 < u x :=
         fun x ↦ (hu x).lt_of_ne (Ne.symm (not_exists.mp hz x))
       have ht : Filter.Tendsto (fun r : ℝ ↦ lpMean r u)
@@ -383,28 +375,17 @@ lemma extend_reverse_bonami_beckner (p q ρ : ℝ)
         rw [he, ← Real.rpow_mul hcpos.le]
         field_simp
         exact Real.rpow_one c
-  have noiseOp_zero (u : BooleanFunc n) :
-      noiseOp 0 u = fun _ ↦ expect u := by
-    funext x
-    rw [noiseOp_eq_kernel_sum]
-    unfold noiseKernel expect uniformWeight
-    simp [Finset.prod_const, Finset.card_univ, ← Finset.mul_sum]
   have endpoint_one : ∀ (Q R : ℝ), Q < 1 → 0 ≤ R → R ≤ 1 →
       R ^ 2 ≤ (1 - 1) / (1 - Q) →
       ∀ (u : BooleanFunc n), IsNonnegative u →
         lpMean Q (noiseOp R u) ≥ lpMean 1 u := by
     intro Q R hQ hR0 hR1 hRsq u hu
     have hR : R = 0 := by
-      have hden : 0 < 1 - Q := sub_pos.mpr hQ
-      rw [show (1 - 1) / (1 - Q) = 0 by
-        field_simp
-        all_goals ring] at hRsq
+      simp only [sub_self, zero_div] at hRsq
       nlinarith [sq_nonneg R]
     subst R
     rw [noiseOp_zero]
-    have hexpect : 0 ≤ expect u := by
-      rw [expect_eq_fintypeExpect]
-      exact Finset.expect_nonneg fun x _ ↦ hu x
+    have hexpect : 0 ≤ expect u := ThresholdFunctions.expect_nonneg hu
     rw [lpMean_const Q (expect u) hexpect, lpMean_of_pos 1 (by norm_num)]
     simp_rw [abs_of_nonneg (hu _), Real.rpow_one]
     norm_num

@@ -78,6 +78,14 @@ lemma lpMean_of_pos (p : ℝ) (hp : 0 < p) (f : BooleanFunc n) :
     lpMean p f = (expect (fun x ↦ |f x| ^ p)) ^ (1 / p) := by
   simp [lpMean, hp.ne', not_le.mpr hp]
 
+/-- Extended power means on the Boolean cube are nonnegative at every real exponent. -/
+lemma lpMean_nonneg_all {n : ℕ} (p : ℝ) (f : BooleanFunc n) : 0 ≤ lpMean p f := by
+  unfold lpMean
+  split_ifs
+  · exact le_rfl
+  · positivity
+  · exact Real.rpow_nonneg (expect_rpow_abs_nonneg p f) _
+
 /-- Power means with a positive exponent are nonnegative. -/
 lemma lpMean_nonneg (p : ℝ) (hp : 0 < p) (f : BooleanFunc n) : 0 ≤ lpMean p f := by
   rw [lpMean_of_pos p hp]
@@ -88,14 +96,9 @@ lemma lpMean_mono (p : ℝ) (hp : 0 < p) {f g : BooleanFunc n} (hf : IsNonnegati
     (hfg : ∀ x, f x ≤ g x) : lpMean p f ≤ lpMean p g := by
   have hg : ∀ x, 0 ≤ g x := fun x ↦ (hf x).trans (hfg x)
   rw [lpMean_of_pos p hp, lpMean_of_pos p hp]
-  simp_rw [abs_of_nonneg (hf _), abs_of_nonneg (hg _)]
-  refine Real.rpow_le_rpow
-    (by
-      rw [expect_eq_fintypeExpect]
-      exact Finset.expect_nonneg fun x _ ↦ Real.rpow_nonneg (hf x) p) ?_ (by positivity)
-  exact mul_le_mul_of_nonneg_left
-    (Finset.sum_le_sum fun x _ ↦ Real.rpow_le_rpow (hf x) (hfg x) hp.le)
-    (pow_nonneg (by norm_num) _)
+  refine Real.rpow_le_rpow (expect_rpow_abs_nonneg p f) ?_ (one_div_nonneg.mpr hp.le)
+  simp_rw [abs_of_nonneg (hf _), abs_of_nonneg (hg _), expect_eq_fintypeExpect]
+  exact Finset.expect_le_expect fun x _ ↦ Real.rpow_le_rpow (hf x) (hfg x) hp.le
 
 /-- Power means with a positive exponent are homogeneous. -/
 lemma lpMean_const_mul (p c : ℝ) (hp : 0 < p) (hc : 0 < c) (f : BooleanFunc n) :
@@ -118,20 +121,20 @@ lemma lpMean_dim_zero (p : ℝ) (hp : 0 < p) (f : BooleanFunc 0) (hf : IsNonnega
   rw [abs_of_nonneg (hf _), ← Real.rpow_mul (hf _), show p * p⁻¹ = 1 by field_simp,
     Real.rpow_one]
 
+/-- Taking a positive power of its matching mean recovers the absolute moment. -/
+private lemma abs_lpMean_rpow (p : ℝ) (hp : 0 < p) (f : BooleanFunc n) :
+    |lpMean p f| ^ p = expect (fun x => |f x| ^ p) := by
+  rw [abs_of_nonneg (lpMean_nonneg p hp f), lpMean_of_pos p hp, one_div,
+    Real.rpow_inv_rpow (expect_rpow_abs_nonneg p f) hp.ne']
+
 /-- Splitting off the last coordinate: an `L^p` mean on `n + 1` bits is the `L^p`
 mean over the first `n` bits of the one-bit `L^p` means. -/
 lemma lpMean_collapse_last (p : ℝ) (hp : 0 < p) (f : BooleanFunc (n + 1)) :
     lpMean p f =
       lpMean p (fun x : BoolCube n ↦
         lpMean p (fun y : BoolCube 1 ↦ f (Fin.snoc x (y 0)))) := by
-  have hinner (x : BoolCube n) :
-      0 ≤ expect (fun y : BoolCube 1 ↦ |f (Fin.snoc x (y 0))| ^ p) :=
-    by
-      rw [expect_eq_fintypeExpect]
-      exact Finset.expect_nonneg fun y _ ↦ Real.rpow_nonneg (abs_nonneg _) p
   rw [lpMean_of_pos p hp, lpMean_of_pos p hp]
-  simp_rw [lpMean_of_pos p hp, abs_of_nonneg (Real.rpow_nonneg (hinner _) _),
-    ← Real.rpow_mul (hinner _), show 1 / p * p = 1 by field_simp, Real.rpow_one]
+  simp_rw [abs_lpMean_rpow p hp]
   rw [norm_collapse_rpow p hp f]
   congr 2 with x
   unfold expect uniformWeight
@@ -143,22 +146,9 @@ lemma lpMean_collapse_last (p : ℝ) (hp : 0 < p) (f : BooleanFunc (n + 1)) :
 lemma lpMean_comm (p : ℝ) (hp : 0 < p) (F : BoolCube n → BoolCube 1 → ℝ) :
     lpMean p (fun x ↦ lpMean p (fun y ↦ F x y)) =
       lpMean p (fun y ↦ lpMean p (fun x ↦ F x y)) := by
-  have hx (x : BoolCube n) : 0 ≤ expect (fun y : BoolCube 1 ↦ |F x y| ^ p) :=
-    by
-      rw [expect_eq_fintypeExpect]
-      exact Finset.expect_nonneg fun y _ ↦ Real.rpow_nonneg (abs_nonneg _) p
-  have hy (y : BoolCube 1) : 0 ≤ expect (fun x : BoolCube n ↦ |F x y| ^ p) :=
-    by
-      rw [expect_eq_fintypeExpect]
-      exact Finset.expect_nonneg fun x _ ↦ Real.rpow_nonneg (abs_nonneg _) p
-  simp_rw [lpMean_of_pos p hp, abs_of_nonneg (Real.rpow_nonneg (hx _) _),
-    abs_of_nonneg (Real.rpow_nonneg (hy _) _), ← Real.rpow_mul (hx _), ← Real.rpow_mul (hy _),
-    show 1 / p * p = 1 by field_simp, Real.rpow_one]
-  congr 1
-  unfold expect
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  simp_rw [← mul_assoc, mul_comm (uniformWeight n)]
+  rw [lpMean_of_pos p hp, lpMean_of_pos p hp]
+  simp_rw [abs_lpMean_rpow p hp, expect_eq_fintypeExpect]
+  rw [Finset.expect_comm]
 
 /-! ### The noise operator on nonnegative and on affine functions -/
 

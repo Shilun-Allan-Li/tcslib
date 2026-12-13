@@ -129,11 +129,6 @@ theorem cube_lowDegree_projection {n : ℕ} (g : BooleanFunc n) (k : ℕ)
   have hroot : (p - 1) / p = 1 / q := by
     field_simp [hconj.symm.ne_zero, hconj.ne_zero]
     nlinarith [hconj.symm.sub_one_mul_conj]
-  have hsqrt : Real.sqrt (p - 1) = 1 / Real.sqrt (q - 1) := by
-    rw [show p - 1 = (q - 1)⁻¹ by
-      dsimp only [p]
-      field_simp [ne_of_gt (sub_pos.mpr hq)]
-      ring, Real.sqrt_inv, one_div]
   obtain ⟨f, hf, hnorm⟩ := holder_sharpness hconj.symm (KKL.lowDegreePart g k)
   have hholder :
       innerProduct (KKL.lowDegreePart f k) g ≤
@@ -151,7 +146,7 @@ theorem cube_lowDegree_projection {n : ℕ} (g : BooleanFunc n) (k : ℕ)
     _ ≤ Real.sqrt (p - 1) ^ k * cubeLpNorm q g := by
       apply mul_le_mul_of_nonneg_right _ (Real.rpow_nonneg (expect_rpow_abs_nonneg q g) _)
       exact mul_le_of_le_one_right (pow_nonneg (Real.sqrt_nonneg _) _) hf
-    _ = (1 / Real.sqrt (q - 1)) ^ k * cubeLpNorm q g := by rw [hsqrt]
+    _ = (1 / Real.sqrt (q - 1)) ^ k * cubeLpNorm q g := by rw [sqrt_sub_one_eq_reciprocal hconj.symm]
 )
 
 
@@ -310,15 +305,12 @@ theorem half_noise_norm_le_randomization {n : ℕ} (P : FiniteProduct.{u} n)
     (f : P.Point → ℝ) (q : ℝ) (hq : 1 ≤ q) :
     P.norm q (P.noise (1 / 2) f) ≤ randomizationNorm P q f := (by
   classical
-  have hmass (x : P.Point) : 0 ≤ P.mass x :=
-    Finset.prod_nonneg (fun i _ => (P.weight_pos i (x i)).le)
   have hsign : (∑ _r : BoolCube n, uniformWeight n) = 1 := by
     simpa only [expect, Finset.mul_sum, mul_one] using
       (ThresholdFunctions.expect_const (n := n) (1 : ℝ))
   unfold FiniteProduct.norm randomizationNorm
   apply Real.rpow_le_rpow
-    (Finset.sum_nonneg (fun x _ =>
-      mul_nonneg (hmass x) (Real.rpow_nonneg (abs_nonneg _) _)))
+    (P.expect_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _)
     ?_ (one_div_nonneg.mpr (zero_le_one.trans hq))
   calc
     P.expect (fun x => |P.noise (1 / 2) f x| ^ q) ≤
@@ -327,7 +319,7 @@ theorem half_noise_norm_le_randomization {n : ℕ} (P : FiniteProduct.{u} n)
       unfold FiniteProduct.expect
       apply Finset.sum_le_sum
       intro x _
-      apply mul_le_mul_of_nonneg_left _ (hmass x)
+      apply mul_le_mul_of_nonneg_left _ (P.mass_nonneg x)
       dsimp only
       rw [← randomization_condExp_average P f x]
       simp only [expect, Finset.mul_sum]
@@ -410,10 +402,7 @@ private theorem randomizationNorm_le_of_norm_le {n : ℕ}
   classical
   have hnonneg (h : P.Point → ℝ) :
       0 ≤ P.expect (fun x => |h x| ^ q) :=
-    Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-        (Real.rpow_nonneg (abs_nonneg _) _)
+    P.expect_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
   have hmoment (r : BoolCube n) :
       P.expect (fun x => |randomization P f r x| ^ q) ≤
         P.expect (fun x => |g x| ^ q) :=
@@ -424,7 +413,7 @@ private theorem randomizationNorm_le_of_norm_le {n : ℕ}
   · unfold FiniteProduct.expect
     exact Finset.sum_nonneg fun x _ =>
       mul_nonneg
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
+        (P.mass_nonneg x)
         (expect_rpow_abs_nonneg q (fun r => randomization P f r x))
   · calc
       P.expect (fun x => expect (fun r => |randomization P f r x| ^ q)) =

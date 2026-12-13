@@ -234,7 +234,7 @@ theorem noise_norm_one_le {n : ℕ} (P : FiniteProduct.{u} n)
       apply Finset.sum_le_sum
       intro x hx
       exact mul_le_mul_of_nonneg_left (hpoint x)
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
+        (P.mass_nonneg x)
     _ = ∑ y : P.Point, (∑ x : P.Point, P.mass x * K x y) * |f y| := by
       simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
       rw [Finset.sum_comm]

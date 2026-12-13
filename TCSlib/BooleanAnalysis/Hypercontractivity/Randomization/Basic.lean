@@ -334,8 +334,6 @@ theorem condExp_negative_moment_le {n : ℕ} (P : FiniteProduct.{u} n)
       P.expect (fun x => |f x| ^ q) :=
   (by
   classical
-  have hmass (x : P.Point) : 0 ≤ P.mass x :=
-    Finset.prod_nonneg (fun i _ => (P.weight_pos i (x i)).le)
   have hmean (x y : P.Point) :
       P.condExp J f (fun i => if i ∈ J then x i else y i) =
         P.condExp J f x := by
@@ -373,11 +371,11 @@ theorem condExp_negative_moment_le {n : ℕ} (P : FiniteProduct.{u} n)
       unfold FiniteProduct.expect
       apply Finset.sum_le_sum
       intro x _
-      apply mul_le_mul_of_nonneg_left _ (hmass x)
+      apply mul_le_mul_of_nonneg_left _ (P.mass_nonneg x)
       simpa only [FiniteProduct.condExp, FiniteProduct.expect] using
         weighted_negative_moment_le Finset.univ P.mass
           (fun y => f (fun i => if i ∈ J then x i else y i))
-          q hq c hc0 hc1 hscalar (fun y _ => hmass y) P.mass_sum
+          q hq c hc0 hc1 hscalar (fun y _ => P.mass_nonneg y) P.mass_sum
     _ = P.expect (fun x => |f x| ^ q) :=
       havg (fun x => |f x| ^ q)
 )
@@ -395,8 +393,6 @@ theorem condExp_moment_le {n : ℕ} (P : FiniteProduct.{u} n)
       P.expect (fun x => |f x| ^ q) :=
   (by
   classical
-  have hmass (x : P.Point) : 0 ≤ P.mass x :=
-    Finset.prod_nonneg (fun i _ => (P.weight_pos i (x i)).le)
   calc
     P.expect (fun x => |P.condExp J f x| ^ q) ≤
         P.expect (fun x => P.expect (fun y =>
@@ -404,10 +400,10 @@ theorem condExp_moment_le {n : ℕ} (P : FiniteProduct.{u} n)
       unfold FiniteProduct.expect
       apply Finset.sum_le_sum
       intro x _
-      apply mul_le_mul_of_nonneg_left _ (hmass x)
+      apply mul_le_mul_of_nonneg_left _ (P.mass_nonneg x)
       exact weighted_abs_rpow_sum_le Finset.univ P.mass
         (fun y => f (fun i => if i ∈ J then x i else y i)) q
-        (fun y _ => hmass y) P.mass_sum hq
+        (fun y _ => P.mass_nonneg y) P.mass_sum hq
     _ = P.expect (fun x => |f x| ^ q) := by
       rw [P.expect_swap_samples J (fun x _ => |f x| ^ q)]
       simp only [P.expect_const]
@@ -672,11 +668,7 @@ theorem boolean_variance_le_one {n : ℕ} (P : FiniteProduct.{u} n)
       intro S _
       by_cases hS : S = ∅
       · rw [if_pos hS]
-        unfold FiniteProduct.expect
-        exact Finset.sum_nonneg fun x _ =>
-          mul_nonneg
-            (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-            (sq_nonneg _)
+        exact P.expect_nonneg fun _ => sq_nonneg _
       · rw [if_neg hS]
     _ = P.expect (fun x => f x ^ 2) := (P.parseval f).symm
     _ = 1 := by
@@ -737,12 +729,8 @@ theorem component_tail_le_totalInfluence {n : ℕ}
   rw [totalInfluence_eq_sum_card_components, Finset.mul_sum]
   apply Finset.sum_le_sum
   intro S _
-  have hE : 0 ≤ P.expect (fun x => P.component S f x ^ 2) := by
-    unfold FiniteProduct.expect
-    exact Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-        (sq_nonneg _)
+  have hE : 0 ≤ P.expect (fun x => P.component S f x ^ 2) :=
+    P.expect_nonneg fun _ => sq_nonneg _
   by_cases hS : k < S.card
   · rw [if_pos hS]
     apply mul_le_mul_of_nonneg_right _ hE
@@ -801,12 +789,8 @@ theorem exists_boolean_junta_of_energy_bounds {n : ℕ}
         rw [← Finset.sum_add_distrib]
         apply Finset.sum_le_sum
         intro S _
-        have hE : 0 ≤ P.expect (fun x => P.component S f x ^ 2) := by
-          unfold FiniteProduct.expect
-          exact Finset.sum_nonneg fun x _ =>
-            mul_nonneg
-              (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-              (sq_nonneg _)
+        have hE : 0 ≤ P.expect (fun x => P.component S f x ^ 2) :=
+          P.expect_nonneg fun _ => sq_nonneg _
         by_cases hsub : S ⊆ J <;>
           by_cases hcard : S.card ≤ k <;>
           simp [hsub, hcard, lt_iff_not_ge, hE]

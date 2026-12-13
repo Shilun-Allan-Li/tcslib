@@ -66,6 +66,16 @@ lemma noiseKernel_sum_left {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
   unfold noiseKernel; congr; ext; ring_nf;
   ac_rfl
 
+/-- Summing the noise kernel against a test function preserves the total sum. -/
+lemma sum_noiseKernel_mul {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (u : BooleanFunc n) :
+    ∑ x : BoolCube n, ∑ y : BoolCube n, noiseKernel ρ x y * u y =
+      ∑ y : BoolCube n, u y := by
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro y _
+  rw [← Finset.sum_mul, noiseKernel_sum_left hρ0 hρ1 y, one_mul]
+
 /-
 Jensen's inequality applied to the noise kernel: for convex `|·|^s` with `s ≥ 1`,
 `|T_ρ f(x)|^s ≤ ∑_y K_ρ(x,y) |f(y)|^s`.
@@ -97,13 +107,11 @@ lemma trivial_contractivity {n : ℕ} (s : ℝ) (hs : 1 ≤ s)
     (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (f : BooleanFunc n) :
     (expect (fun x => |noiseOp ρ f x| ^ s)) ^ (1 / s) ≤
     (expect (fun x => |f x| ^ s)) ^ (1 / s) := by
-  -- Using the inequality |T_ρ f(x)|^s ≤ ∑_y K(x,y) |f(y)|^s from `noiseOp_abs_rpow_le_kernel_avg`.
-  have h_ineq : ∀ x : BoolCube n, |noiseOp ρ f x|^s ≤ ∑ y : BoolCube n, noiseKernel ρ x y * |f y|^s := by
-    exact fun x => noiseOp_abs_rpow_le_kernel_avg hρ0 hρ1 s hs f x;
-  refine' Real.rpow_le_rpow ( mul_nonneg ( by exact pow_nonneg ( by norm_num ) _ ) ( Finset.sum_nonneg fun _ _ => Real.rpow_nonneg ( abs_nonneg _ ) _ ) ) ( mul_le_mul_of_nonneg_left _ ( by exact pow_nonneg ( by norm_num ) _ ) ) ( by positivity );
-  refine' le_trans ( Finset.sum_le_sum fun x _ => h_ineq x ) _;
-  rw [ Finset.sum_comm ];
-  simp +decide [← Finset.sum_mul, noiseKernel_sum_left hρ0 hρ1 ]
+  refine Real.rpow_le_rpow (expect_rpow_abs_nonneg s _) ?_
+    (one_div_nonneg.mpr (zero_le_one.trans hs))
+  apply mul_le_mul_of_nonneg_left _ (pow_nonneg (by norm_num) _)
+  exact (Finset.sum_le_sum fun x _ => noiseOp_abs_rpow_le_kernel_avg hρ0 hρ1 s hs f x).trans
+    (sum_noiseKernel_mul hρ0 hρ1 (fun y => |f y| ^ s)).le
 
 /-
 Duality / Adjointness of operator norms
@@ -127,53 +135,28 @@ lemma noise_op_norm_dual {n : ℕ} (p q : ℝ) (hp : 1 < p) (hq : 1 < q)
     (∀ f : BooleanFunc n,
       (expect (fun x => |noiseOp ρ f x| ^ (p / (p - 1)))) ^ ((p - 1) / p) ≤
       (expect (fun x => |f x| ^ (q / (q - 1)))) ^ ((q - 1) / q)) := by
-  constructor <;> intro h;
-  · intro f
-    have h_dual : ∀ g : BooleanFunc n, innerProduct g (noiseOp ρ f) ≤ (expect (fun x => |g x| ^ p)) ^ (1 / p) * (expect (fun x => |f x| ^ (q / (q - 1)))) ^ ((q - 1) / q) := by
-      intro g
-      have := h g
-      have := h f
-      simp_all;
-      refine' le_trans _ ( mul_le_mul_of_nonneg_right ( h g ) _ );
-      · convert holder_ineq_bool q hq ( noiseOp ρ g ) f using 1;
-        · exact Eq.symm (noiseOp_self_adjoint ρ g f);
-        · grind +splitImp;
-      · exact Real.rpow_nonneg ( expect_rpow_abs_nonneg _ _ ) _;
-    have := @holder_sharpness n ( p := p ) ( q := p / ( p - 1 ) ) ?_ ( noiseOp ρ f ) <;> norm_num at *;
-    · obtain ⟨ g, hg₁, hg₂ ⟩ := this; exact hg₂.trans ( h_dual g |> le_trans <| mul_le_of_le_one_left ( by exact Real.rpow_nonneg ( by exact expect_rpow_abs_nonneg _ _ ) _ ) hg₁ ) ;
-    · exact (Real.holderConjugate_iff_eq_conjExponent hp).mpr rfl;
-  · intro f
-    have h_dual : ∀ g : BooleanFunc n, innerProduct g (noiseOp ρ f) ≤ (expect (fun x => |g x| ^ (q / (q - 1)))) ^ ((q - 1) / q) * (expect (fun x => |f x| ^ p)) ^ (1 / p) := by
-      -- Apply the hypothesis `h` to the function `g`.
-      intros g
-      have := h g;
-      refine' le_trans _ ( mul_le_mul_of_nonneg_right this _ );
-      · have := @holder_ineq_bool n ( p / ( p - 1 ) ) ?_ ( noiseOp ρ g ) f;
-        · convert this using 1;
-          · exact Eq.symm (noiseOp_self_adjoint ρ g f);
-          · congr 1
-            · congr 1
-              have : p ≠ 0 := by linarith
-              have : p - 1 ≠ 0 := by linarith
-              field_simp;
-            · congr 1
-              · congr 1  -- <-- ADDED: Strips `expect`, leaving `(fun x => ...) = (fun x => ...)`
-                ext x
-                congr 1  -- Strips `|f x| ^`, leaving the exponent equality
-                have : p ≠ 0 := by linarith
-                have : p - 1 ≠ 0 := by linarith
-                field_simp; ring
-              · have : p ≠ 0 := by linarith
-                have : p - 1 ≠ 0 := by linarith
-                field_simp; ring
-        · rw [ lt_div_iff₀ ] <;> linarith;
-      · exact Real.rpow_nonneg ( expect_rpow_abs_nonneg _ _ ) _;
-    have := @holder_sharpness n ( p := q / ( q - 1 ) ) ( q := q ) ?_ ( noiseOp ρ f ) <;> norm_num at *;
-    · obtain ⟨ g, hg₁, hg₂ ⟩ := this; exact hg₂.trans ( h_dual g |> le_trans <| mul_le_of_le_one_left ( by exact Real.rpow_nonneg ( by exact expect_rpow_abs_nonneg _ _ ) _ ) hg₁ ) ;
-    · constructor <;> norm_num [ hp, hq ];
-      · rw [ inv_eq_one_div, ← add_div, div_eq_iff ] <;> linarith;
-      · positivity;
-      · positivity
+  have transfer {a a' b b' : ℝ} (ha : Real.HolderConjugate a a')
+      (hb : Real.HolderConjugate b b')
+      (h : ∀ g : BooleanFunc n,
+        (expect (fun x => |noiseOp ρ g x| ^ b)) ^ (1 / b) ≤
+          (expect (fun x => |g x| ^ a)) ^ (1 / a)) (f : BooleanFunc n) :
+      (expect (fun x => |noiseOp ρ f x| ^ a')) ^ (1 / a') ≤
+        (expect (fun x => |f x| ^ b')) ^ (1 / b') := by
+    apply (rpow_expect_le_iff_pairing ha (noiseOp ρ f)
+      (Real.rpow_nonneg (expect_rpow_abs_nonneg b' f) _)).mpr
+    intro g
+    rw [← noiseOp_self_adjoint]
+    exact (holder_ineq_bool_conj hb (noiseOp ρ g) f).trans
+      (mul_le_mul_of_nonneg_right (h g) (Real.rpow_nonneg (expect_rpow_abs_nonneg b' f) _))
+  have hp' : Real.HolderConjugate p (p / (p - 1)) :=
+    (Real.holderConjugate_iff_eq_conjExponent hp).2 rfl
+  have hq' : Real.HolderConjugate q (q / (q - 1)) :=
+    (Real.holderConjugate_iff_eq_conjExponent hq).2 rfl
+  constructor
+  · intro h f
+    simpa only [one_div_div] using transfer hp' hq' h f
+  · intro h f
+    exact transfer hq'.symm hp'.symm (by simpa only [one_div_div] using h) f
 
 /-- If `0 ≤ a ≤ b` and `b > 0`, then the square root of `a / b` is at most one. -/
 lemma Interpolation.sqrt_div_le_one {a b : ℝ} (_ha : 0 ≤ a) (hb : 0 < b) (hab : a ≤ b) :

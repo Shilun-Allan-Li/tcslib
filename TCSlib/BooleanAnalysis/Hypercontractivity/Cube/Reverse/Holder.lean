@@ -87,10 +87,9 @@ lemma ReverseMoments.expect_normalized_rpow_eq_one {r : ℝ} (hr0 : r ≠ 0) (u 
     expect (fun x ↦ (u x / (expect (fun z ↦ u z ^ r)) ^ (1 / r)) ^ r) = 1 := by
   set E := expect (fun z ↦ u z ^ r)
   have hpow : (E ^ (1 / r)) ^ r = E := by
-    rw [← Real.rpow_mul hE.le, one_div_mul_cancel hr0, Real.rpow_one]
+    rw [one_div, Real.rpow_inv_rpow hE.le hr0]
   simp_rw [Real.div_rpow (hu _) (Real.rpow_pos_of_pos hE _).le, hpow]
-  unfold expect
-  rw [← Finset.sum_div, ← mul_div_assoc]
+  rw [expect_eq_fintypeExpect, ← Finset.expect_div, ← expect_eq_fintypeExpect]
   exact div_self hE.ne'
 
 /-- Rescaling both arguments of the inner product. -/
@@ -98,9 +97,9 @@ private lemma innerProduct_eq_mul_expect_div (u v : BooleanFunc n) {A B : ℝ}
     (hA : A ≠ 0) (hB : B ≠ 0) :
     innerProduct u v = A * B * expect (fun x ↦ (u x / A) * (v x / B)) := by
   have hx (x : BoolCube n) : u x * v x = A * B * ((u x / A) * (v x / B)) := by field_simp
-  unfold innerProduct expect
-  simp_rw [hx, ← Finset.mul_sum]
-  ring
+  change expect (fun x => u x * v x) = _
+  rw [← ThresholdFunctions.expect_const_mul]
+  exact congrArg expect (funext hx)
 
 /-- Reverse Hölder for a positive exponent `r < 1` and its negative conjugate.
 
@@ -137,17 +136,14 @@ private lemma reverse_holder_of_pos (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
           have hnormv := ReverseMoments.expect_normalized_rpow_eq_one hsneg.ne v hv hEv
           rw [← hA_def] at hnormu
           rw [← hB_def] at hnormv
-          unfold expect at hnormu hnormv ⊢
-          rw [Finset.sum_add_distrib, ← Finset.sum_div, ← Finset.sum_div, mul_add,
-            ← mul_div_assoc, ← mul_div_assoc, hnormu, hnormv, hs_def]
+          simp only [expect_eq_fintypeExpect] at hnormu hnormv ⊢
+          rw [Finset.expect_add_distrib, ← Finset.expect_div, ← Finset.expect_div,
+            hnormu, hnormv, hs_def]
           field_simp
           ring
-        rw [← hright]
-        unfold expect
-        exact mul_le_mul_of_nonneg_left
-          (Finset.sum_le_sum fun x _ ↦ reverse_young hr0 hr1
-            (div_nonneg (hu x) hApos.le) (div_pos (hvpos x) hBpos))
-          (pow_nonneg (by norm_num) _)
+        rw [← hright, expect_eq_fintypeExpect, expect_eq_fintypeExpect]
+        exact Finset.expect_le_expect fun x _ ↦
+          reverse_young hr0 hr1 (div_nonneg (hu x) hApos.le) (div_pos (hvpos x) hBpos)
       have hpu : lpMean r u = A := by
         rw [lpMean_of_pos r hr0, hA_def]
         simp_rw [abs_of_nonneg (hu _)]

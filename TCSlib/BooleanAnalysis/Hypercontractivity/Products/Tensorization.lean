@@ -94,10 +94,8 @@ theorem pair_tensorization {n : ℕ} (Ω : Fin n → Type u)
         simp_rw [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
         apply Finset.sum_congr rfl
         intro x hx
-        have hnonneg :
-            0 ≤ ∑ a : Ω 0, w 0 a * |H (Fin.cons a x)| ^ s :=
-          Finset.sum_nonneg fun a _ =>
-            mul_nonneg (hw 0 a) (Real.rpow_nonneg (abs_nonneg _) _)
+        have hnonneg := FiniteNorms.weighted_abs_moment_nonneg (w 0) (hw 0) s
+          (fun a => H (Fin.cons a x))
         rw [abs_of_nonneg (Real.rpow_nonneg hnonneg _), one_div,
           Real.rpow_inv_rpow hnonneg (by linarith), Finset.mul_sum]
         apply Finset.sum_congr rfl
@@ -197,10 +195,8 @@ theorem norm_tensorization {n : ℕ} (Ω : Fin n → Type u)
     (fun (y : (i : Fin n) → Ω i) =>
       Finset.prod_nonneg fun i _ => hw i (y i))
     q hq _ _ ?_ ?_
-  · exact Real.rpow_nonneg
-      (Finset.sum_nonneg fun x _ =>
-        mul_nonneg (Finset.prod_nonneg fun i _ => hw i (x i))
-          (Real.rpow_nonneg (abs_nonneg _) _)) _
+  · exact FiniteNorms.weighted_norm_nonneg _
+      (fun x => Finset.prod_nonneg fun i _ => hw i (x i)) p f
   · intro g
     calc
       _ = ∑ x : (i : Fin n) → Ω i, ∑ y : (i : Fin n) → Ω i,
@@ -222,9 +218,7 @@ theorem norm_tensorization {n : ℕ} (Ω : Fin n → Type u)
             FiniteNorms.weighted_holder (w i) (hw i) hconj
               (fun y => ∑ x, k i y x * a x) b
           _ ≤ _ := mul_le_mul_of_nonneg_right (hcoord i a)
-            (Real.rpow_nonneg
-              (Finset.sum_nonneg fun y _ =>
-                mul_nonneg (hw i y) (Real.rpow_nonneg (abs_nonneg _) _)) _)
+            (FiniteNorms.weighted_norm_nonneg (w i) (hw i) (q / (q - 1)) b)
 )
 
 end BooleanAnalysis.Hypercontractivity.FiniteTensorization

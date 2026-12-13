@@ -5,6 +5,7 @@ Authors: Owen McGinty
 -/
 
 import TCSlib.BooleanAnalysis.Hypercontractivity.Cube.General.Kernel
+import TCSlib.BooleanAnalysis.Hypercontractivity.Products.Norms
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false
@@ -43,6 +44,31 @@ namespace BooleanAnalysis.Hypercontractivity
 
 variable {n : ℕ}
 
+/-- Hölder's bound for the normalized inner product at conjugate exponents. -/
+lemma holder_ineq_bool_conj {p q : ℝ} (hpq : Real.HolderConjugate p q)
+    (f g : BooleanFunc n) :
+    innerProduct f g ≤
+      (expect (fun x => |f x| ^ p)) ^ (1 / p) *
+      (expect (fun x => |g x| ^ q)) ^ (1 / q) := by
+  have hw : 0 ≤ uniformWeight n := pow_nonneg (by norm_num) _
+  simpa only [innerProduct, expect, Finset.mul_sum, mul_assoc] using
+    FiniteNorms.weighted_holder (fun _ : BoolCube n => uniformWeight n) (fun _ => hw) hpq f g
+
+/-- A power mean is bounded by a nonnegative constant exactly when all pairings
+with the conjugate norm satisfy the corresponding bound. -/
+lemma rpow_expect_le_iff_pairing {p q : ℝ} (hpq : Real.HolderConjugate p q)
+    (u : BooleanFunc n) {C : ℝ} (hC : 0 ≤ C) :
+    (expect (fun x => |u x| ^ q)) ^ (1 / q) ≤ C ↔
+      ∀ g : BooleanFunc n,
+        innerProduct g u ≤ (expect (fun x => |g x| ^ p)) ^ (1 / p) * C := by
+  constructor
+  · intro h g
+    exact (holder_ineq_bool_conj hpq g u).trans
+      (mul_le_mul_of_nonneg_left h (Real.rpow_nonneg (expect_rpow_abs_nonneg p g) _))
+  · intro h
+    obtain ⟨g, hg, hpair⟩ := holder_sharpness hpq u
+    exact hpair.trans ((h g).trans (mul_le_of_le_one_left hC hg))
+
 /--
 **Hölder inequality for Boolean functions.**
 Applies Hölder's inequality to Boolean-cube functions with conjugate exponents.
@@ -52,19 +78,10 @@ lemma holder_ineq_bool {n : ℕ} (p : ℝ) (hp : 1 < p) (f h : BooleanFunc n) :
     innerProduct f h ≤
     (expect (fun x => |f x| ^ p)) ^ (1 / p) *
     (expect (fun x => |h x| ^ (p / (p - 1)))) ^ ((p - 1) / p) := by
-  unfold BooleanAnalysis.innerProduct;
-  -- Apply the Hölder inequality to the sequences $f$ and $h$.
-  have h_holder : (∑ x : BoolCube n, |f x| * |h x|) ≤ (∑ x : BoolCube n, |f x|^p) ^ (1 / p) * (∑ x : BoolCube n, |h x|^(p / (p - 1))) ^ ((p - 1) / p) := by
-    have := @Real.inner_le_Lp_mul_Lq;
-    convert this Finset.univ ( fun x => |f x| ) ( fun x => |h x| ) ( show Real.HolderConjugate p ( p / ( p - 1 ) ) from ?_ ) using 1;
-    · norm_num [ div_div_eq_mul_div ];
-    · exact (Real.holderConjugate_iff_eq_conjExponent hp).mpr rfl;
-  unfold expect;
-  convert mul_le_mul_of_nonneg_left h_holder ( show 0 ≤ uniformWeight n by exact pow_nonneg ( by norm_num ) _ ) |> le_trans ( show _ ≤ _ from ?_ ) using 1;
-  · rw [ Real.mul_rpow ( by exact pow_nonneg ( by norm_num ) _ ) ( Finset.sum_nonneg fun _ _ => by positivity ), Real.mul_rpow ( by exact pow_nonneg ( by norm_num ) _ ) ( Finset.sum_nonneg fun _ _ => by positivity ) ] ; ring_nf;
-    rw [ show p * p⁻¹ = 1 by rw [ mul_inv_cancel₀ ( by positivity ) ] ] ; rw [ show uniformWeight n = ( 2 : ℝ ) ⁻¹ ^ n by rfl ] ; rw [ Real.rpow_sub ( by positivity ), Real.rpow_one ] ; ring_nf;
-    field_simp;
-  · exact mul_le_mul_of_nonneg_left ( Finset.sum_le_sum fun _ _ => by rw [ ← abs_mul ] ; exact le_abs_self _ ) ( by exact pow_nonneg ( by norm_num ) _ )
+  have hc := (Real.holderConjugate_iff_eq_conjExponent hp).2
+    (rfl : p / (p - 1) = p / (p - 1))
+  simpa only [one_div_div] using holder_ineq_bool_conj hc f h
+
 /--
 **Lp contractivity of the noise operator on one bit.**
 For 0 ≤ ρ ≤ 1 and q ≥ 1:
@@ -224,6 +241,16 @@ theorem hypercontractivity_induction
     exact two_func_hyp_succ p q hp hq ρ hρ0 hρ1 base_case
       (fun f' g' => ih f' g') f g
 
+/-- One-bit p-to-two hypercontractivity at correlation sqrt(p - 1). -/
+private theorem one_bit_p2_at_sqrt (p : ℝ) (hp1 : 1 ≤ p) (hp2 : p ≤ 2)
+    (f : BooleanFunc 1) :
+    (expect (fun x => (noiseOp (Real.sqrt (p - 1)) f x) ^ 2)) ^ ((1 : ℝ) / 2) ≤
+    (expect (fun x => |f x| ^ p)) ^ (1 / p) := by
+  exact one_bit_p2_hypercontractivity p hp1 hp2 (Real.sqrt (p - 1))
+    (Real.sqrt_nonneg _)
+    (by rw [Real.sq_sqrt (sub_nonneg.mpr hp1)])
+    f
+
 /--
 **Weak Two-Function Hypercontractivity on a Single Bit.**
 
@@ -241,42 +268,11 @@ theorem weak_two_function_hypercontractivity_one_bit
     innerProduct f (noiseOp (Real.sqrt ((p - 1) * (q - 1))) g) ≤
     (expect (fun x => |f x| ^ p)) ^ (1 / p) *
     (expect (fun x => |g x| ^ q)) ^ (1 / q) := by
-  -- Step 1: Factor the noise parameter √((p-1)(q-1)) = √(p-1) · √(q-1)
-  have hp_sub : 0 ≤ p - 1 := by linarith
-  have hq_sub : 0 ≤ q - 1 := by linarith
-  have h_sqrt_factor : Real.sqrt ((p - 1) * (q - 1)) = Real.sqrt (p - 1) * Real.sqrt (q - 1) := by
-    exact Real.sqrt_mul hp_sub (q - 1)
-  -- Step 2: Rewrite using semigroup property T_{ab} = T_a ∘ T_b
-  have h_compose : noiseOp (Real.sqrt ((p - 1) * (q - 1))) g =
-      noiseOp (Real.sqrt (p - 1)) (noiseOp (Real.sqrt (q - 1)) g) := by
-    rw [h_sqrt_factor, ← noiseOp_compose]
-  rw [h_compose]
-  -- Step 3: Use self-adjointness: ⟨f, T_{√(p-1)} h⟩ = ⟨T_{√(p-1)} f, h⟩
-  rw [← noiseOp_self_adjoint]
-  -- Step 4: Apply Cauchy-Schwarz
-  have h_cs := cauchy_schwarz_bool (noiseOp (Real.sqrt (p - 1)) f) (noiseOp (Real.sqrt (q - 1)) g)
-  -- Step 5: Apply one-bit (p,2)-hypercontractivity to each factor
-  have h_hyp_f : (expect (fun x => (noiseOp (Real.sqrt (p - 1)) f x) ^ 2)) ^ ((1 : ℝ) / 2) ≤
-      (expect (fun x => |f x| ^ p)) ^ (1 / p) := by
-    exact one_bit_p2_hypercontractivity p hp1 hp2 (Real.sqrt (p - 1))
-      (Real.sqrt_nonneg _)
-      (by rw [Real.sq_sqrt hp_sub])
-      f
-  have h_hyp_g : (expect (fun x => (noiseOp (Real.sqrt (q - 1)) g x) ^ 2)) ^ ((1 : ℝ) / 2) ≤
-      (expect (fun x => |g x| ^ q)) ^ (1 / q) := by
-    exact one_bit_p2_hypercontractivity q hq1 hq2 (Real.sqrt (q - 1))
-      (Real.sqrt_nonneg _)
-      (by rw [Real.sq_sqrt hq_sub])
-      g
-  -- Chain the inequalities
-  calc innerProduct (noiseOp (Real.sqrt (p - 1)) f) (noiseOp (Real.sqrt (q - 1)) g)
-      ≤ (expect (fun x => (noiseOp (Real.sqrt (p - 1)) f x) ^ 2)) ^ ((1 : ℝ) / 2) *
-        (expect (fun x => (noiseOp (Real.sqrt (q - 1)) g x) ^ 2)) ^ ((1 : ℝ) / 2) := h_cs
-    _ ≤ (expect (fun x => |f x| ^ p)) ^ (1 / p) *
-        (expect (fun x => |g x| ^ q)) ^ (1 / q) := by
-        apply mul_le_mul h_hyp_f h_hyp_g
-        · exact Real.rpow_nonneg (expect_sq_noiseOp_nonneg _ _) _
-        · exact Real.rpow_nonneg (expect_rpow_abs_nonneg _ _) _
+  rw [Real.sqrt_mul (sub_nonneg.mpr hp1), ← noiseOp_compose, ← noiseOp_self_adjoint]
+  exact (cauchy_schwarz_bool _ _).trans <|
+    mul_le_mul (one_bit_p2_at_sqrt p hp1 hp2 f) (one_bit_p2_at_sqrt q hq1 hq2 g)
+      (Real.rpow_nonneg (expect_sq_noiseOp_nonneg _ _) _)
+      (Real.rpow_nonneg (expect_rpow_abs_nonneg p f) _)
 
 /-! ## Main Theorem -/
 /-We first prove the equivalence of two function and one function hypercontractivity so
@@ -308,25 +304,18 @@ theorem one_function_iff_two_function_hypercontractivity {n : ℕ} (p q : ℝ)
       innerProduct f (noiseOp ρ g) ≤
       (expect (fun x => |f x| ^ (q / (q - 1)))) ^ ((q - 1) / q) *
       (expect (fun x => |g x| ^ p)) ^ (1 / p)) := by
-  constructor;
-  · intro h f g;
-    have h_holder : ⟪f, noiseOp ρ g⟫_𝔹 ≤ (expect (fun x => |f x| ^ (q / (q - 1)))) ^ ((q - 1) / q) * (expect (fun x => |noiseOp ρ g x| ^ q)) ^ (1 / q) := by
-      convert holder_ineq_bool ( q / ( q - 1 ) ) ( by rw [ lt_div_iff₀ ] <;> linarith ) f ( noiseOp ρ g ) using 1;
-      grind;
-    exact h_holder.trans ( mul_le_mul_of_nonneg_left ( h g ) ( Real.rpow_nonneg ( by exact expect_rpow_abs_nonneg (q / (q - 1)) f) _ ) );
-  · intro h f;
-    -- By the sharpness of Hölder's inequality, there exists some $f$ such that $\|f\|_{q'} \leq 1$ and $\langle f, T_\rho g \rangle \geq \|T_\rho g\|_q$.
-    obtain ⟨f', hf'_norm, hf'_inner⟩ : ∃ f' : BooleanFunc n, (expect (fun x => |f' x| ^ (q / (q - 1)))) ^ ((q - 1) / q) ≤ 1 ∧ (expect (fun x => f' x * (noiseOp ρ f x))) ≥ (expect (fun x => |noiseOp ρ f x| ^ q)) ^ (1 / q) := by
-      have := @holder_sharpness n ( q / ( q - 1 ) ) q ?_ ( fun x => noiseOp ρ f x ) <;> norm_num at *;
-      · obtain ⟨ f', hf'₁, hf'₂ ⟩ := this; use f'; simp_all +decide [ BooleanAnalysis.innerProduct ] ;
-      · constructor <;> norm_num;
-        · rw [ inv_eq_one_div, ← add_div, div_eq_iff ] <;> linarith;
-        · exact div_pos ( by linarith ) ( by linarith );
-        · linarith;
-    exact hf'_inner.trans (h f' f |> le_trans <| mul_le_of_le_one_left
-      (Real.rpow_nonneg (by
-        rw [expect_eq_fintypeExpect]
-        exact Finset.expect_nonneg fun _ _ ↦ by positivity) _) hf'_norm)
+  have hc : Real.HolderConjugate q (q / (q - 1)) :=
+    (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 rfl
+  have hpair (g : BooleanFunc n) :=
+    rpow_expect_le_iff_pairing hc.symm (noiseOp ρ g)
+      (Real.rpow_nonneg (expect_rpow_abs_nonneg p g) (1 / p))
+  constructor
+  · intro h f g
+    simpa only [one_div_div] using (hpair g).mp (h g) f
+  · intro h g
+    apply (hpair g).mpr
+    intro f
+    simpa only [one_div_div] using h f g
 
 /--
 **Weak Two-Function Hypercontractivity**

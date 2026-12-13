@@ -244,6 +244,27 @@ either `-1` or `1`. [OD14, §10.3] -/
 def IsBoolean (f : P.Point → ℝ) : Prop := ∀ x, f x = -1 ∨ f x = 1
 
 
+/-- The probability mass of any outcome of the finite product is nonnegative. -/
+theorem mass_nonneg {n : ℕ} (P : FiniteProduct.{u} n) (x : P.Point) : 0 ≤ P.mass x := by
+  classical
+  exact Finset.prod_nonneg (fun i _ => (P.weight_pos i (x i)).le)
+
+/-- The expectation of a pointwise nonnegative function on a finite product is nonnegative. -/
+theorem expect_nonneg (P : FiniteProduct.{u} n) {f : P.Point → ℝ}
+    (hf : ∀ x, 0 ≤ f x) : 0 ≤ P.expect f := by
+  classical
+  exact Finset.sum_nonneg fun x _ => mul_nonneg (P.mass_nonneg x) (hf x)
+
+/-- The finite-product norm is nonnegative. -/
+theorem norm_nonneg (P : FiniteProduct.{u} n) (q : ℝ) (f : P.Point → ℝ) :
+    0 ≤ P.norm q f :=
+  Real.rpow_nonneg (P.expect_nonneg fun x => Real.rpow_nonneg (abs_nonneg (f x)) q) _
+
+/-- Each coordinate's influence is nonnegative. -/
+theorem influence_nonneg (P : FiniteProduct.{u} n) (i : Fin n) (f : P.Point → ℝ) :
+    0 ≤ P.influence i f :=
+  P.expect_nonneg fun x => sq_nonneg (P.laplacian i f x)
+
 /-- The product probability masses sum to one. [OD14, §8.1]
 
 **Proof sketch.** Factor the finite sum of products as the product of the coordinate
@@ -501,8 +522,7 @@ theorem exists_boolean_rounding (P : FiniteProduct.{u} n)
     unfold FiniteProduct.prob FiniteProduct.expect
     apply Finset.sum_le_sum
     intro x _
-    exact mul_le_mul_of_nonneg_left (hpoint x)
-      (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
+    exact mul_le_mul_of_nonneg_left (hpoint x) (P.mass_nonneg x)
 )
 
 end FiniteProduct

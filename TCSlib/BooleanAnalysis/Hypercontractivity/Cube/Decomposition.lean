@@ -168,6 +168,13 @@ lemma expect_succ_eq {n : ℕ} (φ : BooleanFunc (n + 1)) :
   rw [sum_boolCube_succ, uniformWeight_succ]
   ring
 
+/-- Expectation on a cube with one extra coordinate averages the two values
+at each point of the smaller cube. -/
+lemma expect_snoc_pair {n : ℕ} (φ : BooleanFunc (n + 1)) :
+    expect φ = expect (fun x => (φ (Fin.snoc x false) + φ (Fin.snoc x true)) / 2) := by
+  rw [expect_succ_eq]
+  simp only [restrictLast, expect_eq_fintypeExpect, ← Finset.expect_add_distrib, Finset.expect_div]
+
 /-- Expands the symmetric fourth-power sum used in the fourth-moment calculation.
 
 **Source:** [OD14, Cor. 9.6 (proof), Eq. (9.1)]. -/
@@ -195,22 +202,11 @@ lemma fourth_moment_decomp {n : ℕ} (f : BooleanFunc (n + 1)) :
     expect (fun x => avgLast f x ^ 4) +
       6 * expect (fun x => avgLast f x ^ 2 * diffLast f x ^ 2) +
       expect (fun x => diffLast f x ^ 4) := by
-  have h_decomp :
-      expect (fun x => f x ^ 4) =
-        expect (fun x => (avgLast f x + diffLast f x) ^ 4) / 2 +
-        expect (fun x => (avgLast f x - diffLast f x) ^ 4) / 2 := by
-    convert expect_succ_eq (fun x => f x ^ 4) using 1
-    unfold expect restrictLast avgLast diffLast
-    ring_nf
-    rfl
-  rw [h_decomp]
-  ring_nf
-  norm_num [Finset.sum_add_distrib, Finset.mul_sum _ _ _, Finset.sum_mul]
-  ring_nf
-  unfold expect
-  norm_num [Finset.sum_add_distrib, Finset.mul_sum _ _ _, Finset.sum_mul]
-  ring_nf
-  simpa only [mul_assoc, ← Finset.mul_sum _ _ _, ← Finset.sum_mul] using by ring
+  rw [expect_snoc_pair]
+  change expect (fun x => (restrictLast f false x ^ 4 + restrictLast f true x ^ 4) / 2) = _
+  simp_rw [restrictLast_false_eq, restrictLast_true_eq, fourth_pow_sum]
+  simp only [mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0), expect_eq_fintypeExpect,
+    mul_assoc, Finset.expect_add_distrib, ← Finset.mul_expect]
 
 /-- Decomposes a second moment into the average and half-difference components.
 
@@ -218,23 +214,11 @@ lemma fourth_moment_decomp {n : ℕ} (f : BooleanFunc (n + 1)) :
 lemma second_moment_decomp {n : ℕ} (f : BooleanFunc (n + 1)) :
     expect (fun x => f x ^ 2) =
       expect (fun x => avgLast f x ^ 2) + expect (fun x => diffLast f x ^ 2) := by
-  unfold expect
-  ring_nf
-  have h_expand :
-      ∑ x : BoolCube (n + 1), f x ^ 2 =
-        ∑ x : BoolCube n, (avgLast f x + diffLast f x) ^ 2 +
-        ∑ x : BoolCube n, (avgLast f x - diffLast f x) ^ 2 := by
-    convert sum_boolCube_succ (fun x => f x ^ 2) using 1
-    congr! 2
-    · exact congr_arg (· ^ 2) (by
-        unfold avgLast diffLast restrictLast
-        ring)
-    · simpa only [restrictLast] using
-        congrArg (fun y : ℝ => y ^ 2) (restrictLast_true_eq f _).symm
-  simp_all +decide [add_sq, sub_sq, Finset.sum_add_distrib, Finset.mul_sum _ _ _]
-  ring_nf
-  norm_num [← Finset.mul_sum _ _ _, ← Finset.sum_mul, uniformWeight]
-  ring
+  rw [expect_snoc_pair]
+  change expect (fun x => (restrictLast f false x ^ 2 + restrictLast f true x ^ 2) / 2) = _
+  simp_rw [restrictLast_false_eq, restrictLast_true_eq, second_pow_sum]
+  simp only [mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0), expect_eq_fintypeExpect,
+    Finset.expect_add_distrib]
 
 /-- Applies Cauchy--Schwarz to the square functions of two Boolean functions.
 
@@ -272,9 +256,8 @@ lemma expect_sq_nonneg_prod {n : ℕ} (g h : BooleanFunc n) :
 **Source:** [OD14, Cor. 9.6 (proof)]. -/
 lemma expect_fourth_nonneg {n : ℕ} (f : BooleanFunc n) :
     0 ≤ expect (fun x => f x ^ 4) := by
-  convert expect_sq_nonneg_prod (fun x => f x ^ 2) (fun _ => 1) using 1
-  norm_num [sq]
-  ring_nf
+  rw [expect_eq_fintypeExpect]
+  exact Finset.expect_nonneg fun _ _ => by positivity
 
 /-- Shows that final-coordinate averaging preserves an upper bound on Fourier degree.
 

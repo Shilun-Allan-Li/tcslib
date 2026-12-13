@@ -119,6 +119,46 @@ theorem discrete_lp_norm_le (X : Ω → ℝ) (q lam : ℝ) (hq : 2 < q) (hlam : 
     ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hlam.le] using
     ENNReal.toReal_mono hfinite hnorm
 
+/-- If the second norm vanishes, every affine test is almost surely constant. -/
+private theorem hypercontractive_of_second_norm_zero (X : Ω → ℝ) (q r : ℝ)
+    (hq : (2 : ENNReal) ≤ ENNReal.ofReal q) (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (hmem2 : MemLp X 2 μ) (hmemq : MemLp X (ENNReal.ofReal q) μ)
+    (hN : rvLpNorm X μ 2 = 0) :
+    IsHypercontractive X μ 2 (ENNReal.ofReal q) r := by
+  have hnormzero : eLpNorm X 2 μ = 0 :=
+    ((ENNReal.toReal_eq_zero_iff _).mp
+      (by simpa only [rvLpNorm, ENNReal.ofReal_ofNat] using hN)).resolve_right hmem2.2.ne
+  have hzero : X =ᵐ[μ] 0 :=
+    (eLpNorm_eq_zero_iff hmem2.1 (by norm_num)).mp hnormzero
+  have hq0 : ENNReal.ofReal q ≠ 0 := ne_of_gt (lt_of_lt_of_le (by norm_num) hq)
+  refine ⟨by norm_num, hq, hr0, hr1, hmemq, ?_⟩
+  intro a b
+  have haffine (p : ENNReal) (c : ℝ) :
+      eLpNorm (fun ω => a + c * X ω) p μ = eLpNorm (fun _ : Ω => a) p μ := by
+    apply eLpNorm_congr_ae
+    filter_upwards [hzero] with ω hω
+    simp [hω]
+  rw [haffine _ (r * b), haffine 2 b,
+    eLpNorm_const a hq0 (IsProbabilityMeasure.ne_zero μ),
+    eLpNorm_const a (by norm_num : (2 : ENNReal) ≠ 0) (IsProbabilityMeasure.ne_zero μ)]
+  simp [measure_univ]
+
+/-- Dividing a discrete variable by its nonzero second norm gives second norm one
+and the normalized upper bound for its `q` norm. -/
+private theorem normalized_discrete_norm_bounds (X : Ω → ℝ) (q lam N : ℝ)
+    (hq : 2 < q) (hlam : 0 < lam) (hX : Measurable X)
+    (hatoms : HasAtomLowerBound X μ lam) (hN : rvLpNorm X μ 2 = N) (hNpos : 0 < N) :
+    rvLpNorm (fun ω => N⁻¹ * X ω) μ 2 = 1 ∧
+      rvLpNorm (fun ω => N⁻¹ * X ω) μ q ≤ (lam ^ (1 / 2 - 1 / q))⁻¹ := by
+  have hscale (t : ℝ) :
+      rvLpNorm (fun ω => N⁻¹ * X ω) μ t = N⁻¹ * rvLpNorm X μ t := by
+    simpa only [abs_of_nonneg (inv_nonneg.mpr hNpos.le)] using
+      rvLpNorm_const_mul X μ N⁻¹ t
+  refine ⟨by rw [hscale, hN, inv_mul_cancel₀ hNpos.ne'], ?_⟩
+  rw [hscale, ← div_eq_inv_mul, div_le_iff₀ hNpos]
+  simpa only [hN, one_div, Real.inv_rpow hlam.le] using
+    discrete_lp_norm_le X q lam hq hlam hX hatoms
+
 /-- A centered discrete variable with atom masses at least `lam` is hypercontractive in
 both conjugate directions at radius `lam^(1/2-1/q)/(2√(q-1))`.
 [OD14, Prop. 10.17]
@@ -140,8 +180,6 @@ theorem discrete_hypercontractive (X : Ω → ℝ) (q lam : ℝ)
   have hqpos : 0 < q := by linarith
   have hQ2 : (2 : ENNReal) ≤ ENNReal.ofReal q := by
     simpa using ENNReal.ofReal_le_ofReal hq.le
-  have hQ0 : ENNReal.ofReal q ≠ 0 :=
-    (ENNReal.ofReal_pos.mpr hqpos).ne'
   have hmemq : MemLp X (ENNReal.ofReal q) μ := hatoms.memLp hX _
   have hmem2 : MemLp X 2 μ := hatoms.memLp hX _
   have hNnonneg : 0 ≤ N := ENNReal.toReal_nonneg
@@ -161,47 +199,15 @@ theorem discrete_hypercontractive (X : Ω → ℝ) (q lam : ℝ)
     exact lt_of_le_of_lt hAone (by linarith)
   have hforward : IsHypercontractive X μ 2 (ENNReal.ofReal q) r := by
     by_cases hNzero : N = 0
-    · -- A vanishing second norm makes every affine perturbation constant almost surely.
-      have hnormzero : eLpNorm X 2 μ = 0 := by
-        exact ((ENNReal.toReal_eq_zero_iff _).mp
-          (by simpa [N, rvLpNorm] using hNzero)).resolve_right hmem2.2.ne
-      have hzero : X =ᵐ[μ] 0 :=
-        (eLpNorm_eq_zero_iff hX.aestronglyMeasurable (by norm_num)).mp hnormzero
-      refine ⟨by norm_num, hQ2, hrnonneg, hrone, hmemq, ?_⟩
-      intro a b
-      have haffine : ∀ (p : ENNReal) (c : ℝ),
-          eLpNorm (fun ω => a + c * X ω) p μ =
-            eLpNorm (fun _ : Ω => a) p μ := by
-        intro p c
-        apply eLpNorm_congr_ae
-        filter_upwards [hzero] with ω hω
-        simp [hω]
-      calc
-        eLpNorm (fun ω => a + r * b * X ω) (ENNReal.ofReal q) μ =
-            eLpNorm (fun _ : Ω => a) (ENNReal.ofReal q) μ :=
-          haffine _ (r * b)
-        _ = eLpNorm (fun _ : Ω => a) 2 μ := by
-          rw [eLpNorm_const a hQ0 (IsProbabilityMeasure.ne_zero μ),
-            eLpNorm_const a (by norm_num : (2 : ENNReal) ≠ 0)
-              (IsProbabilityMeasure.ne_zero μ)]
-          simp [measure_univ]
-        _ ≤ eLpNorm (fun ω => a + b * X ω) 2 μ :=
-          le_of_eq (haffine 2 b).symm
+    · exact hypercontractive_of_second_norm_zero X q r hQ2 hrnonneg hrone hmem2 hmemq hNzero
     · -- Normalize the second norm and apply the centered-variable estimate.
-      have hNpos : 0 < N := lt_of_le_of_ne hNnonneg (Ne.symm hNzero)
       let Y : Ω → ℝ := fun ω => N⁻¹ * X ω
       let C : ℝ := rvLpNorm Y μ q
       have hYmem : MemLp Y (ENNReal.ofReal q) μ := hmemq.const_mul N⁻¹
-      have hscale : ∀ t : ℝ, rvLpNorm Y μ t = N⁻¹ * rvLpNorm X μ t := by
-        intro t
-        simpa only [rvLpNorm, Y, Pi.smul_apply, smul_eq_mul,
-          ENNReal.toReal_mul, toReal_enorm, Real.norm_eq_abs,
-          abs_of_nonneg (inv_nonneg.mpr hNnonneg)] using
-          congrArg ENNReal.toReal (eLpNorm_const_smul N⁻¹ X (ENNReal.ofReal t) μ)
-      have hsecond : rvLpNorm Y μ 2 = 1 := by
-        rw [hscale]
-        change N⁻¹ * N = 1
-        exact inv_mul_cancel₀ hNzero
+      obtain ⟨hsecond, hCbound⟩ :=
+        normalized_discrete_norm_bounds X q lam N hq hlam0 hX hatoms rfl
+          (lt_of_le_of_ne hNnonneg (Ne.symm hNzero))
+      change rvLpNorm Y μ 2 = 1 at hsecond
       have hYmean : ∫ ω, Y ω ∂μ = 0 := by
         simp only [Y, integral_const_mul, hmean, mul_zero]
       have hC1 : 1 ≤ C := by
@@ -216,17 +222,6 @@ theorem discrete_hypercontractive (X : Ω → ℝ) (q lam : ℝ)
           (1 / (2 * C * Real.sqrt (q - 1))) := by
         simpa only [Y, ← mul_assoc, mul_inv_cancel₀ hNzero, one_mul] using
           hnormalized.const_mul N
-      -- The discrete norm bound makes the desired radius smaller.
-      have hbound : rvLpNorm X μ q ≤ A⁻¹ * N := by
-        simpa only [A, N, one_div, Real.inv_rpow hlam0.le] using
-          discrete_lp_norm_le X q lam hq hlam0 hX hatoms
-      have hCbound : C ≤ A⁻¹ := by
-        calc
-          C = N⁻¹ * rvLpNorm X μ q := hscale q
-          _ ≤ N⁻¹ * (A⁻¹ * N) :=
-            mul_le_mul_of_nonneg_left hbound (inv_nonneg.mpr hNnonneg)
-          _ = A⁻¹ * (N⁻¹ * N) := by ring
-          _ = A⁻¹ := by rw [inv_mul_cancel₀ hNzero, mul_one]
       have hAC : A * C ≤ 1 := by
         calc
           A * C ≤ A * A⁻¹ := mul_le_mul_of_nonneg_left hCbound hApos.le
@@ -261,8 +256,6 @@ theorem symmetric_discrete_hypercontractive (X : Ω → ℝ) (q lam : ℝ)
   have hqpos : 0 < q := by linarith
   have hQ2 : (2 : ENNReal) ≤ ENNReal.ofReal q := by
     simpa using ENNReal.ofReal_le_ofReal hq.le
-  have hQ0 : ENNReal.ofReal q ≠ 0 :=
-    (ENNReal.ofReal_pos.mpr hqpos).ne'
   have hmemq : MemLp X (ENNReal.ofReal q) μ := hatoms.memLp hX _
   have hmem2 : MemLp X 2 μ := hatoms.memLp hX _
   have hNnonneg : 0 ≤ N := ENNReal.toReal_nonneg
@@ -286,32 +279,7 @@ theorem symmetric_discrete_hypercontractive (X : Ω → ℝ) (q lam : ℝ)
     linarith
   have hforward : IsHypercontractive X μ 2 (ENNReal.ofReal q) r := by
     by_cases hNzero : N = 0
-    · -- A vanishing second norm makes every affine perturbation constant almost surely.
-      have hnormzero : eLpNorm X 2 μ = 0 := by
-        exact ((ENNReal.toReal_eq_zero_iff _).mp
-          (by simpa [N, rvLpNorm] using hNzero)).resolve_right hmem2.2.ne
-      have hzero : X =ᵐ[μ] 0 :=
-        (eLpNorm_eq_zero_iff hX.aestronglyMeasurable (by norm_num)).mp hnormzero
-      refine ⟨by norm_num, hQ2, hrnonneg, hrone, hmemq, ?_⟩
-      intro a b
-      have haffine : ∀ (p : ENNReal) (c : ℝ),
-          eLpNorm (fun ω => a + c * X ω) p μ =
-            eLpNorm (fun _ : Ω => a) p μ := by
-        intro p c
-        apply eLpNorm_congr_ae
-        filter_upwards [hzero] with ω hω
-        simp [hω]
-      calc
-        eLpNorm (fun ω => a + r * b * X ω) (ENNReal.ofReal q) μ =
-            eLpNorm (fun _ : Ω => a) (ENNReal.ofReal q) μ :=
-          haffine _ (r * b)
-        _ = eLpNorm (fun _ : Ω => a) 2 μ := by
-          rw [eLpNorm_const a hQ0 (IsProbabilityMeasure.ne_zero μ),
-            eLpNorm_const a (by norm_num : (2 : ENNReal) ≠ 0)
-              (IsProbabilityMeasure.ne_zero μ)]
-          simp [measure_univ]
-        _ ≤ eLpNorm (fun ω => a + b * X ω) 2 μ :=
-          le_of_eq (haffine 2 b).symm
+    · exact hypercontractive_of_second_norm_zero X q r hQ2 hrnonneg hrone hmem2 hmemq hNzero
     · -- Normalize the second norm while preserving symmetry.
       let Y : Ω → ℝ := fun ω => N⁻¹ * X ω
       let C : ℝ := rvLpNorm Y μ q
@@ -321,16 +289,10 @@ theorem symmetric_discrete_hypercontractive (X : Ω → ℝ) (q lam : ℝ)
         simpa only [Y, Function.comp_def, mul_neg] using
           hsym.comp (show Measurable (fun x : ℝ => N⁻¹ * x) from
             measurable_const.mul measurable_id)
-      have hscale : ∀ t : ℝ, rvLpNorm Y μ t = N⁻¹ * rvLpNorm X μ t := by
-        intro t
-        simpa only [rvLpNorm, Y, Pi.smul_apply, smul_eq_mul,
-          ENNReal.toReal_mul, toReal_enorm, Real.norm_eq_abs,
-          abs_of_nonneg (inv_nonneg.mpr hNnonneg)] using
-          congrArg ENNReal.toReal (eLpNorm_const_smul N⁻¹ X (ENNReal.ofReal t) μ)
-      have hsecond : rvLpNorm Y μ 2 = 1 := by
-        rw [hscale]
-        change N⁻¹ * N = 1
-        exact inv_mul_cancel₀ hNzero
+      obtain ⟨hsecond, hCbound⟩ :=
+        normalized_discrete_norm_bounds X q lam N hq hlam0 hX hatoms rfl
+          (lt_of_le_of_ne hNnonneg (Ne.symm hNzero))
+      change rvLpNorm Y μ 2 = 1 at hsecond
       have hC1 : 1 ≤ C := by
         have hi : rvLpNorm Y μ 2 ≤ rvLpNorm Y μ q := by
           simpa [rvLpNorm] using ENNReal.toReal_mono hYmem.2.ne
@@ -343,17 +305,6 @@ theorem symmetric_discrete_hypercontractive (X : Ω → ℝ) (q lam : ℝ)
           (1 / (C * Real.sqrt (q - 1))) := by
         simpa only [Y, ← mul_assoc, mul_inv_cancel₀ hNzero, one_mul] using
           hnormalized.const_mul N
-      -- The discrete norm bound makes the desired radius smaller.
-      have hbound : rvLpNorm X μ q ≤ A⁻¹ * N := by
-        simpa only [A, N, one_div, Real.inv_rpow hlam0.le] using
-          discrete_lp_norm_le X q lam hq hlam0 hX hatoms
-      have hCbound : C ≤ A⁻¹ := by
-        calc
-          C = N⁻¹ * rvLpNorm X μ q := hscale q
-          _ ≤ N⁻¹ * (A⁻¹ * N) :=
-            mul_le_mul_of_nonneg_left hbound (inv_nonneg.mpr hNnonneg)
-          _ = A⁻¹ * (N⁻¹ * N) := by ring
-          _ = A⁻¹ := by rw [inv_mul_cancel₀ hNzero, mul_one]
       have hAC : A * C ≤ 1 := by
         calc
           A * C ≤ A * A⁻¹ := mul_le_mul_of_nonneg_left hCbound hApos.le

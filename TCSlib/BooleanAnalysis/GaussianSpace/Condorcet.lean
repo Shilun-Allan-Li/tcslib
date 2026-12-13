@@ -7,6 +7,7 @@ Authors: Owen McGinty
 import TCSlib.BooleanAnalysis.GaussianSpace.MajorityIsStablest
 import TCSlib.BooleanAnalysis.ArrowTheorem
 import TCSlib.BooleanAnalysis.ThresholdFunctions.BitFlipSets
+import TCSlib.BooleanAnalysis.ThresholdFunctions.Gaussian
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false

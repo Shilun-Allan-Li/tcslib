@@ -43,6 +43,18 @@ open MeasureTheory
 
 namespace BooleanAnalysis.Hypercontractivity.SharpDiscrete
 
+/-- The prescribed masses of a centered two-point law give finite support. -/
+private theorem centered_two_point_hasAtomLowerBound {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsProbabilityMeasure μ] (X : Ω → ℝ) (lam : ℝ) (hX : Measurable X)
+    (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1)
+    (hmass_pos : μ {ω | X ω = 1 - lam} = ENNReal.ofReal lam)
+    (hmass_neg : μ {ω | X ω = -lam} = ENNReal.ofReal (1 - lam)) :
+    HasAtomLowerBound X μ 0 := by
+  classical
+  exact ⟨{1 - lam, -lam},
+    FiniteLaw.ae_mem_two_point μ X (1 - lam) (-lam) lam hX (by linarith)
+      hlam0 hlam1 hmass_pos hmass_neg, by simp⟩
+
 /-- For `q > 2` and `0 < lam < 1 / 2`, a measurable real random variable on a probability
 space with mass `lam` at `1 - lam` and mass `1 - lam` at `-lam` is hypercontractive from
 the conjugate exponent `q / (q - 1)` to exponent two at the sharp discrete radius.
@@ -89,14 +101,8 @@ theorem two_point_conjugate_sharp {Ω : Type*} [MeasurableSpace Ω]
   have hlam1 : lam ≤ 1 := by linarith
   have hxy : 1 - lam ≠ -lam := by linarith
   -- The prescribed masses give finite support and hence finite norms.
-  have hmass : μ {ω | X ω = 1 - lam} + μ {ω | X ω = -lam} = 1 := by
-    rw [hmass_pos, hmass_neg,
-      ← ENNReal.ofReal_add hlam0.le (sub_nonneg.mpr hlam1)]
-    rw [show lam + (1 - lam) = 1 by ring, ENNReal.ofReal_one]
-  have hfinite : HasAtomLowerBound X μ 0 := by
-    refine ⟨{1 - lam, -lam}, ?_, by simp⟩
-    simpa only [Finset.mem_insert, Finset.mem_singleton] using
-      FiniteLaw.ae_two_point_of_mass_sum Ω μ X (1 - lam) (-lam) hX hxy hmass
+  have hfinite := centered_two_point_hasAtomLowerBound μ X lam hX
+    hlam0.le hlam1 hmass_pos hmass_neg
   have hr := radius_pos_lt_one q lam hq hlam0 hlamhalf
   refine ⟨ENNReal.one_le_ofReal.mpr hp1.le, ?_, hr.1.le, hr.2,
     hfinite.memLp hX 2, ?_⟩
@@ -243,14 +249,8 @@ theorem two_point_forward_sharp {Ω : Type*} [MeasurableSpace Ω]
   have hq0 : 0 < q := by linarith
   have hlam1 : lam ≤ 1 := by linarith
   have hxy : 1 - lam ≠ -lam := by linarith
-  have hmass : μ {ω | X ω = 1 - lam} + μ {ω | X ω = -lam} = 1 := by
-    rw [hmass_pos, hmass_neg,
-      ← ENNReal.ofReal_add hlam0.le (sub_nonneg.mpr hlam1)]
-    rw [show lam + (1 - lam) = 1 by ring, ENNReal.ofReal_one]
-  have hfinite : HasAtomLowerBound X μ 0 := by
-    refine ⟨{1 - lam, -lam}, ?_, by simp⟩
-    simpa only [Finset.mem_insert, Finset.mem_singleton] using
-      FiniteLaw.ae_two_point_of_mass_sum Ω μ X (1 - lam) (-lam) hX hxy hmass
+  have hfinite := centered_two_point_hasAtomLowerBound μ X lam hX
+    hlam0.le hlam1 hmass_pos hmass_neg
   have hr := radius_pos_lt_one q lam hq hlam0 hlamhalf
   refine ⟨by norm_num, ?_, hr.1.le, hr.2,
     hfinite.memLp hX (ENNReal.ofReal q), ?_⟩

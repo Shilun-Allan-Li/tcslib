@@ -187,9 +187,7 @@ private theorem finite_coordinate_hypercontractivity_sharp
           (1 / (q / (q - 1))) :=
   (by
   have hw : ∀ i, 0 ≤ w i := fun i => (le_of_lt hlam).trans (hπ i)
-  have hmoment (f : ι → ℝ) (r : ℝ) : 0 ≤ ∑ i, w i * |f i| ^ r :=
-    Finset.sum_nonneg fun i _ =>
-      mul_nonneg (hw i) (Real.rpow_nonneg (abs_nonneg _) _)
+  have hmoment (f : ι → ℝ) (r : ℝ) := FiniteNorms.weighted_abs_moment_nonneg w hw r f
   have hcontract (f : ι → ℝ) :
       ρ ^ 2 * (∑ i, w i * f i ^ 2) +
         (1 - ρ ^ 2) * (∑ i, w i * f i) ^ 2 ≤

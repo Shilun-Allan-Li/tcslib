@@ -5,6 +5,7 @@ Authors: Owen McGinty
 -/
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import TCSlib.BooleanAnalysis.Hypercontractivity.Products.Norms
 
 set_option maxHeartbeats 0
 set_option relaxedAutoImplicit false
@@ -56,30 +57,9 @@ absolute value of the witness gives `|g| = |z|^(q - 1)`. Multiply exponents and 
 theorem signed_power_dual (q : ℝ) (hq : 2 < q) (z : ℝ) :
     let g : ℝ := z * |z| ^ (q - 2)
     z * g = |z| ^ q ∧ |g| ^ (q / (q - 1)) = |z| ^ q := by
-  have hq0 : q ≠ 0 := by linarith
-  have hq1 : q - 1 ≠ 0 := by linarith
-  dsimp only
-  by_cases hz : z = 0
-  · subst z
-    simp [Real.zero_rpow hq0, Real.zero_rpow (div_ne_zero hq0 hq1)]
-  · have hzpos : 0 < |z| := abs_pos.mpr hz
-    constructor
-    · calc
-        z * (z * |z| ^ (q - 2)) = |z| ^ (2 : ℝ) * |z| ^ (q - 2) := by
-          rw [Real.rpow_two, sq_abs, pow_two]
-          ring
-        _ = |z| ^ (2 + (q - 2)) := (Real.rpow_add hzpos 2 (q - 2)).symm
-        _ = |z| ^ q := by congr 1; ring
-    · have habs : |z * |z| ^ (q - 2)| = |z| ^ (q - 1) := by
-        calc
-          |z * |z| ^ (q - 2)| = |z| ^ (1 : ℝ) * |z| ^ (q - 2) := by
-            rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg z) _),
-              Real.rpow_one]
-          _ = |z| ^ (1 + (q - 2)) := (Real.rpow_add hzpos 1 (q - 2)).symm
-          _ = |z| ^ (q - 1) := by congr 1; ring
-      rw [habs, ← Real.rpow_mul (abs_nonneg z)]
-      congr 1
-      rw [← mul_div_assoc, mul_div_cancel_left₀ q hq1]
+  exact FiniteNorms.signed_power_dual q (one_lt_two.trans hq) z
+
+
 /-- For any finite family of real weights summing to one, the affine noise transform
 `g i ↦ ρ * g i + (1 - ρ) * mg` has weighted second moment
 `ρ² ∑ i, w i * (g i)² + (1 - ρ²) * mg²`, and moving this transform between
@@ -157,16 +137,10 @@ finite real `q > 2` is retained from the intended application. Zero weights are
 permitted, and the parameter `ρ` may be any real number because the implication
 uses self-adjointness, which holds for every real `ρ`.
 
-**Proof sketch.** For a given `f`, write `z = Tρ f` and take the signed dual
-witness `g i = z i * |z i| ^ (q - 2)`. The scalar signed-power identities show
-that both the weighted pairing of `z` with `g` and the weighted `p`-moment of
-`g` equal `M = ∑ i, w i * |z i| ^ q`. Move the noise transform across the
-pairing using the finite-noise self-adjoint identity. Weighted Cauchy–Schwarz
-then bounds `M²` by the second moment `A` of `f` times the second moment of
-`Tρ g`. The finite-noise quadratic identity and the assumed contraction bound
-give `M² ≤ A * M^(2/p)`. If `M > 0`, use `2/q + 2/p = 2` to cancel the positive
-factor `M^(2/p)` and obtain `M^(2/q) ≤ A`. If `M = 0`, positivity of `q` and
-nonnegativity of `A` give the conclusion directly. -/
+**Proof sketch.** Use the quadratic identity to express the assumed bound as a bound
+on the squared second norm of the affine noise map. Take square roots, transfer the
+bound to the conjugate exponents by weighted self-adjoint duality, then square again.
+-/
 theorem finite_noise_duality {ι : Type*} [Fintype ι]
     (w : ι → ℝ) (hw_nonneg : ∀ i, 0 ≤ w i) (hw : ∑ i, w i = 1)
     (q : ℝ) (hq : 2 < q) (ρ : ℝ)
@@ -180,71 +154,31 @@ theorem finite_noise_duality {ι : Type*} [Fintype ι]
         ∑ i, w i * (f i) ^ 2 := by
   intro f
   let p : ℝ := q / (q - 1)
-  let z : ι → ℝ := fun i => ρ * f i + (1 - ρ) * (∑ j, w j * f j)
-  let g : ι → ℝ := fun i => z i * |z i| ^ (q - 2)
-  let H : ι → ℝ := fun i => ρ * g i + (1 - ρ) * (∑ j, w j * g j)
-  let M : ℝ := ∑ i, w i * |z i| ^ q
-  let A : ℝ := ∑ i, w i * (f i) ^ 2
-  change M ^ (2 / q) ≤ A
-  have hqpos : 0 < q := by linarith
-  have hMnonneg : 0 ≤ M :=
-    Finset.sum_nonneg fun i _ =>
-      mul_nonneg (hw_nonneg i) (Real.rpow_nonneg (abs_nonneg (z i)) q)
-  have hAnonneg : 0 ≤ A :=
-    Finset.sum_nonneg fun i _ => mul_nonneg (hw_nonneg i) (sq_nonneg (f i))
-  -- The signed witness realizes both the pairing and the conjugate moment.
-  have hpair : (∑ i, w i * f i * H i) = M := by
-    calc
-      (∑ i, w i * f i * H i) = ∑ i, w i * z i * g i :=
-        (finite_noise_identities w hw ρ f g).2.symm
-      _ = M := by
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [mul_assoc]
-        congr 1
-        exact (signed_power_dual q hq (z i)).1
-  have hmoment : (∑ i, w i * |g i| ^ p) = M := by
-    apply Finset.sum_congr rfl
-    intro i _
+  let T (g : ι → ℝ) (i : ι) := ρ * g i + (1 - ρ) * (∑ j, w j * g j)
+  have hself (g h : ι → ℝ) :
+      (∑ i, w i * T g i * h i) = ∑ i, w i * g i * T h i :=
+    (finite_noise_identities w hw ρ g h).2
+  have hsquare (r : ℝ) (g : ι → ℝ) :
+      ((∑ i, w i * |g i| ^ r) ^ (1 / r)) ^ (2 : ℕ) =
+        (∑ i, w i * |g i| ^ r) ^ (2 / r) := by
+    rw [← Real.rpow_mul_natCast (FiniteNorms.weighted_abs_moment_nonneg w hw_nonneg r g)]
     congr 1
-    exact (signed_power_dual q hq (z i)).2
-  have hHbound : (∑ i, w i * (H i) ^ 2) ≤ M ^ (2 / p) := by
-    calc
-      (∑ i, w i * (H i) ^ 2) =
-          ρ ^ 2 * (∑ i, w i * (g i) ^ 2) +
-            (1 - ρ ^ 2) * (∑ i, w i * g i) ^ 2 :=
-        (finite_noise_identities w hw ρ f g).1
-      _ ≤ M ^ (2 / p) := by
-        rw [← hmoment]
-        exact hcontract g
-  -- Weighted Cauchy–Schwarz converts the pairing into a moment bound.
-  have hCS : M ^ 2 ≤ A * (∑ i, w i * (H i) ^ 2) := by
-    rw [← hpair]
-    simpa only [A] using
-      Finset.sum_sq_le_sum_mul_sum_of_sq_eq_mul (Finset.univ : Finset ι)
-        (r := fun i => w i * f i * H i)
-        (f := fun i => w i * (f i) ^ 2)
-        (g := fun i => w i * (H i) ^ 2)
-        (fun i _ => mul_nonneg (hw_nonneg i) (sq_nonneg (f i)))
-        (fun i _ => mul_nonneg (hw_nonneg i) (sq_nonneg (H i)))
-        (fun i _ => by ring)
-  have hbound : M ^ 2 ≤ A * M ^ (2 / p) :=
-    hCS.trans (mul_le_mul_of_nonneg_left hHbound hAnonneg)
-  by_cases hMzero : M = 0
-  · rw [hMzero, Real.zero_rpow (div_ne_zero (by norm_num) hqpos.ne')]
-    exact hAnonneg
-  · have hMpos : 0 < M := lt_of_le_of_ne hMnonneg (Ne.symm hMzero)
-    have hexponents : 2 / q + 2 / p = 2 := by
-      have hqone : q - 1 ≠ 0 := by linarith
-      dsimp only [p]
-      field_simp [hqpos.ne', hqone]
-      <;> ring
-    apply le_of_mul_le_mul_right
-      (a := M ^ (2 / p)) ?_ (Real.rpow_pos_of_pos hMpos (2 / p))
-    calc
-      M ^ (2 / q) * M ^ (2 / p) = M ^ 2 := by
-        rw [← Real.rpow_add hMpos, hexponents, Real.rpow_two]
-      _ ≤ A * M ^ (2 / p) := hbound
+    push_cast
+    ring
+  have hcontract' (g : ι → ℝ) :
+      (∑ i, w i * |T g i| ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤
+        (∑ i, w i * |g i| ^ p) ^ (1 / p) := by
+    apply (sq_le_sq₀ (FiniteNorms.weighted_norm_nonneg w hw_nonneg 2 (T g))
+      (FiniteNorms.weighted_norm_nonneg w hw_nonneg p g)).mp
+    rw [hsquare, hsquare]
+    simp only [div_self (two_ne_zero : (2 : ℝ) ≠ 0), Real.rpow_one, Real.rpow_two, sq_abs]
+    exact (le_of_eq (finite_noise_identities w hw ρ f g).1).trans (hcontract g)
+  have h22 : Real.HolderConjugate (2 : ℝ) 2 := by constructor <;> norm_num
+  have h := pow_le_pow_left₀ (FiniteNorms.weighted_norm_nonneg w hw_nonneg q (T f))
+    (FiniteNorms.selfAdjoint_norm_bound w hw_nonneg T hself h22 q
+      (one_lt_two.trans hq) hcontract' f) 2
+  rw [hsquare, hsquare] at h
+  simpa only [T, div_self (two_ne_zero : (2 : ℝ) ≠ 0), Real.rpow_one, Real.rpow_two, sq_abs] using h
 
 
 end BooleanAnalysis.Hypercontractivity.SharpDiscrete

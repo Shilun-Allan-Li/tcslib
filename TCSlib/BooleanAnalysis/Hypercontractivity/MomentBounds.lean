@@ -95,63 +95,29 @@ lemma b_reasonable_tail_bound
   (hX_int : Integrable (fun ω ↦ X ω ^ 4) P) :
   (P {ω | X ω ^ 4 ≥ t ^ 4 * (moment X 2 P) ^ 2}).toReal ≤ B / t ^ 4 := by
 
-  set c : ℝ := t ^ 4 * (moment X 2 P) ^ 2 -- define c to make it easier to write out
-  have hc_pos : c > 0 := by positivity
-  have h_set : {ω | c ≤ X ω ^ 4} = {ω | ENNReal.ofReal c ≤ ENNReal.ofReal (X ω ^ 4)} := by
+  let c : ℝ := t ^ 4 * (moment X 2 P) ^ 2
+  have hc : 0 < c := by dsimp [c]; positivity
+  have hfour : 0 ≤ᵐ[P] fun ω ↦ X ω ^ 4 := ae_of_all P (fun _ ↦ by positivity)
+  have hset : {ω | c ≤ X ω ^ 4} =
+      {ω | ENNReal.ofReal c ≤ ENNReal.ofReal (X ω ^ 4)} := by
     ext ω
-    simp only [Set.mem_setOf_eq]
-    -- ENNReal.ofReal_le_ofReal_iff requires proof that 0 ≤ c
-    rw [ENNReal.ofReal_le_ofReal_iff]
-    positivity
-
-  calc -- calc out the inequality
-    (P {ω | X ω ^ 4 ≥ c}).toReal
-    = (P {ω | ENNReal.ofReal c ≤ ENNReal.ofReal (X ω ^ 4)}).toReal := by -- turn real to ENNReal
-      rw [h_set]
-    _ ≤ ((∫⁻ ω, ENNReal.ofReal (X ω ^ 4) ∂P) / ENNReal.ofReal c).toReal := by -- show integral ineq
-      apply ENNReal.toReal_mono
-      · -- show integral isn't infinity
-        apply ne_of_lt
-        apply ENNReal.div_lt_top
-        · -- show the term is everywhere nonnegative
-          have h_nonneg : 0 ≤ᵐ[P] fun ω ↦ X ω ^ 4 := by
-            filter_upwards
-            intro ω
-            positivity
-          apply ne_of_lt
-          exact (MeasureTheory.hasFiniteIntegral_iff_ofReal h_nonneg).mp hX_int.hasFiniteIntegral
-        · -- show c ≠ 0
-          exact (ENNReal.ofReal_pos.mpr hc_pos).ne'
-      · -- apply markov ineq
-        apply MeasureTheory.meas_ge_le_lintegral_div
-        · -- need to show f everywhere measurable
-          exact hX_int.1.aemeasurable.ennreal_ofReal
-        · -- c ≠ 0 again
-          exact (ENNReal.ofReal_pos.mpr hc_pos).ne'
-        · -- c ≠ infinity
-          exact ENNReal.ofReal_ne_top
-    -- get to real integral
-    _ = (∫ ω, X ω ^ 4 ∂P) / c := by
-      rw [ENNReal.toReal_div]
-      have h_nonneg : 0 ≤ᵐ[P] fun ω ↦ X ω ^ 4 := by
-        filter_upwards
-        intro ω
-        positivity
-      -- changes integral
-      rw [← integral_eq_lintegral_of_nonneg_ae h_nonneg]
-      -- simplify denominator
-      rw [ENNReal.toReal_ofReal hc_pos.le]
-      · exact hX_int.aestronglyMeasurable
-    -- unfold definitions
-    _ = (moment X 4 P) / (t ^ 4 * (moment X 2 P) ^ 2) := by
-      simp only [moment, Pi.pow_apply]
+    exact (ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ X ω ^ 4)).symm
+  have hc0 := (ENNReal.ofReal_pos.mpr hc).ne'
+  have hfinite := (MeasureTheory.hasFiniteIntegral_iff_ofReal hfour).mp hX_int.hasFiniteIntegral
+  change (P {ω | c ≤ X ω ^ 4}).toReal ≤ _
+  rw [hset]
+  calc
+    _ ≤ ((∫⁻ ω, ENNReal.ofReal (X ω ^ 4) ∂P) / ENNReal.ofReal c).toReal :=
+      ENNReal.toReal_mono (ENNReal.div_lt_top hfinite.ne hc0).ne
+        (MeasureTheory.meas_ge_le_lintegral_div hX_int.1.aemeasurable.ennreal_ofReal
+          hc0 ENNReal.ofReal_ne_top)
+    _ = moment X 4 P / c := by
+      rw [ENNReal.toReal_div, ← integral_eq_lintegral_of_nonneg_ae hfour
+        hX_int.aestronglyMeasurable, ENNReal.toReal_ofReal hc.le]
       rfl
-    _ ≤ (B * (moment X 2 P) ^ 2) / (t ^ 4 * (moment X 2 P) ^ 2) := by
-      gcongr
-      exact hB.moment_le
-    _ = B / t^4 := by
-      rw [mul_div_mul_right B (t ^ 4) (_)]
-      · exact ne_of_gt (by positivity)
+    _ ≤ (B * (moment X 2 P) ^ 2) / c :=
+      div_le_div_of_nonneg_right hB.moment_le hc.le
+    _ = B / t ^ 4 := mul_div_mul_right _ _ (pow_ne_zero _ hX_pos.ne')
 
 /-- Every real function on a finite probability space with each sample-space atom at
 least `μ > 0` is `(1/μ)`-reasonable.
@@ -446,23 +412,16 @@ lemma b_reasonable_anticon_zero -- anticoncentration bound with theta = 0; gener
     rw [h_eq]
     exact hX_int_4
   have h_pz := paley_zygmund_ineq hZ_meas hZ_nonneg hZ_int hZ_int_sq hθ_pos hθ_le_one hZ_pos
-  -- Moment is positive
+  have hfour (ω : Ω) : 0 ≤ X ω ^ 4 := by positivity
   have hX_pos : 0 < moment X 4 P := by
     apply lt_of_le_of_ne
     · -- 1. Prove 0 ≤ moment X 4 P
       unfold moment
-      have h_nonneg_4 : ∀ ω, 0 ≤ X ω ^ 4 := by
-        intro ω
-        positivity
-      exact MeasureTheory.integral_nonneg h_nonneg_4
+      exact MeasureTheory.integral_nonneg hfour
     · -- 2. Prove moment X 4 P ≠ 0 by contradiction
       intro h_eq
       have h_ae_zero : (fun ω ↦ X ω ^ 4) =ᵐ[P] 0 := by
-        have h_nonneg : 0 ≤ fun ω ↦ X ω ^ 4 := by
-          intro ω
-          positivity
-        have h_eq' : ∫ ω, X ω ^ 4 ∂P = 0 := h_eq.symm
-        exact (MeasureTheory.integral_eq_zero_iff_of_nonneg h_nonneg hX_int_4).mp h_eq'
+        exact (MeasureTheory.integral_eq_zero_iff_of_nonneg hfour hX_int_4).mp h_eq.symm
       have h_ae_zero_sq : (fun ω ↦ X ω ^ 2) =ᵐ[P] 0 := by
         filter_upwards [h_ae_zero] with ω hω
         change X ω ^ 4 = 0 at hω

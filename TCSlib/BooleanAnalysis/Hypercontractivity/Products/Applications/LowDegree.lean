@@ -69,12 +69,7 @@ private theorem product_noise_norm_two_le {n : ℕ} (P : FiniteProduct.{u} n)
     _ ≤ 1 * P.expect (fun x => P.component S f x ^ 2) := by
       apply mul_le_mul_of_nonneg_right
         (pow_le_one₀ (pow_nonneg hc S.card) (pow_le_one₀ hc hc1))
-      unfold FiniteProduct.expect
-      apply Finset.sum_nonneg
-      intro x _
-      apply mul_nonneg _ (sq_nonneg _)
-      unfold FiniteProduct.mass
-      exact Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le
+      exact P.expect_nonneg fun _ => sq_nonneg _
     _ = _ := one_mul _
 )
 
@@ -102,12 +97,7 @@ private theorem product_lowDegree_noise_norm_two {n k : ℕ} (P : FiniteProduct.
       · apply mul_le_mul_of_nonneg_right
           (pow_le_pow_left₀ (pow_nonneg (zero_le_one.trans hc) S.card)
             (pow_le_pow_right₀ hc hS) 2)
-        unfold FiniteProduct.expect
-        apply Finset.sum_nonneg
-        intro x _
-        apply mul_nonneg _ (sq_nonneg _)
-        unfold FiniteProduct.mass
-        exact Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
+        exact P.expect_nonneg fun _ => sq_nonneg _
       · simp [hdeg S (Nat.lt_of_not_ge hS), FiniteProduct.expect]
     _ = _ := by
       rw [Real.sqrt_mul (sq_nonneg _),
@@ -276,15 +266,11 @@ theorem product_oneSided_anticoncentration {n k : ℕ} (P : FiniteProduct.{u} n)
       _ ≤ productNormComparisonConstant lam ^ k * P.norm 1 g :=
         product_lowDegree_l1_l2 P lam hlam hlamhalf hπ g
           (RandomizationAux.hasDegreeLE_sub_const P f hdeg (P.expect f))
-      _ ≤ C ^ k * P.norm 1 g := by
-        apply mul_le_mul_of_nonneg_right
+      _ ≤ C ^ k * P.norm 1 g :=
+        mul_le_mul_of_nonneg_right
           (pow_le_pow_left₀ hconstant
             (productNormComparisonConstant_le lam hlam hlamhalf) k)
-        simp only [FiniteProduct.norm, div_one, Real.rpow_one, FiniteProduct.expect]
-        exact Finset.sum_nonneg fun x _ =>
-          mul_nonneg
-            (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-            (abs_nonneg _)
+          (P.norm_nonneg 1 g)
   have hC_sq : C ^ 2 = Real.exp 2 / (2 * lam) := by
     dsimp [C]
     rw [div_pow, Real.sq_sqrt (by positivity : 0 ≤ 2 * lam),
@@ -355,22 +341,15 @@ theorem product_lowDegree_concentration {n k : ℕ} (P : FiniteProduct.{u} n)
     ConcentrationAux.scaled_concentration_parameter hk lam hlam t ht
   let q : ℝ := lam * t ^ (2 / (k : ℝ)) / Real.exp 1
   have hq : 0 < q := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 2) hq2
-  have hmass : ∀ x, 0 ≤ P.mass x := fun x =>
-    Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
-  have hnorm : 0 ≤ P.norm q f := by
-    unfold FiniteProduct.norm FiniteProduct.expect
-    exact Real.rpow_nonneg
-      (Finset.sum_nonneg fun x _ =>
-        mul_nonneg (hmass x) (Real.rpow_nonneg (abs_nonneg _) _)) _
   calc
     P.prob (fun x => t * P.norm 2 f ≤ |f x|) ≤
         (P.norm q f / (t * P.norm 2 f)) ^ q := by
       simpa only [FiniteProduct.prob, FiniteProduct.expect,
         FiniteProduct.indicator, FiniteProduct.norm] using
         FiniteNorms.weighted_tail_le_norm_div_rpow
-          P.mass hmass f q (t * P.norm 2 f) hq (mul_pos ht0 hf)
+          P.mass P.mass_nonneg f q (t * P.norm 2 f) hq (mul_pos ht0 hf)
     _ ≤ ((Real.sqrt q * lam ^ (1 / q - 1 / 2)) ^ k / t) ^ q := by
-      apply Real.rpow_le_rpow (div_nonneg hnorm (mul_pos ht0 hf).le) _ hq.le
+      apply Real.rpow_le_rpow (div_nonneg (P.norm_nonneg q f) (mul_pos ht0 hf).le) _ hq.le
       calc
         P.norm q f / (t * P.norm 2 f) ≤
             ((Real.sqrt q * lam ^ (1 / q - 1 / 2)) ^ k * P.norm 2 f) /

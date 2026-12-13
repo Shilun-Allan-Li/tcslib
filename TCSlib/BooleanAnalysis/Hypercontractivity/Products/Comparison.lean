@@ -66,12 +66,8 @@ lemma variance_rpow_ratio_le_noisy_total {n : ℕ}
   let E : Finset (Fin n) → ℝ := fun S =>
     P.expect (fun x => P.component S f x ^ 2)
   let w : Finset (Fin n) → ℝ := fun S => if S = ∅ then 0 else E S
-  have hE (S : Finset (Fin n)) : 0 ≤ E S := by
-    unfold E FiniteProduct.expect
-    exact Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-        (sq_nonneg _)
+  have hE (S : Finset (Fin n)) : 0 ≤ E S :=
+    P.expect_nonneg fun x => sq_nonneg (P.component S f x)
   have hw (S : Finset (Fin n)) : 0 ≤ w S := by
     dsimp [w]
     split_ifs
@@ -123,18 +119,11 @@ lemma norm_interpolation_bound {n : ℕ} (P : FiniteProduct.{u} n)
     P.norm 2 f ≤ Real.exp (c * q / (q - 2)) * P.norm 1 f :=
   (by
   classical
-  have hmass_nonneg (x : P.Point) : 0 ≤ P.mass x :=
-    Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
-  have hmoment_nonneg (r : ℝ) : 0 ≤ P.expect (fun x => |f x| ^ r) :=
-    Finset.sum_nonneg fun x _ =>
-      mul_nonneg (hmass_nonneg x) (Real.rpow_nonneg (abs_nonneg _) _)
-  have hnorm_nonneg (r : ℝ) : 0 ≤ P.norm r f :=
-    Real.rpow_nonneg (hmoment_nonneg r) _
   by_cases hzero : P.norm 2 f = 0
   · rw [hzero]
-    exact mul_nonneg (Real.exp_pos _).le (hnorm_nonneg 1)
+    exact mul_nonneg (Real.exp_pos _).le (P.norm_nonneg 1 f)
   have hM : 0 < P.norm 2 f :=
-    lt_of_le_of_ne (hnorm_nonneg 2) (Ne.symm hzero)
+    lt_of_le_of_ne (P.norm_nonneg 2 f) (Ne.symm hzero)
   have hq1 : 0 < q - 1 := by linarith
   let u : ℝ := (q - 2) / (q - 1)
   let v : ℝ := q / (q - 1)
@@ -159,7 +148,7 @@ lemma norm_interpolation_bound {n : ℕ} (P : FiniteProduct.{u} n)
   have hi := Real.inner_le_weight_mul_Lp_of_nonneg Finset.univ
     (p := q - 1) (by linarith)
     (fun x : P.Point => P.mass x * |f x|) (fun x => |f x|)
-    (fun x => mul_nonneg (hmass_nonneg x) (abs_nonneg _))
+    (fun x => mul_nonneg (P.mass_nonneg x) (abs_nonneg _))
     (fun x => abs_nonneg _)
   simp_rw [mul_assoc, hprod, ← pow_two, ← Real.rpow_two] at hi
   change P.expect (fun x => |f x| ^ (2 : ℝ)) ≤
@@ -168,7 +157,7 @@ lemma norm_interpolation_bound {n : ℕ} (P : FiniteProduct.{u} n)
   have hnorm_rpow (r : ℝ) (hr : r ≠ 0) :
       P.norm r f ^ r = P.expect (fun x => |f x| ^ r) := by
     unfold FiniteProduct.norm
-    rw [← Real.rpow_mul (hmoment_nonneg r), one_div_mul_cancel hr,
+    rw [← Real.rpow_mul (P.expect_nonneg (fun x => Real.rpow_nonneg (abs_nonneg (f x)) r)), one_div_mul_cancel hr,
       Real.rpow_one]
   have hnorm_one : P.norm 1 f = P.expect (fun x => |f x|) := by
     simp [FiniteProduct.norm]
@@ -177,13 +166,13 @@ lemma norm_interpolation_bound {n : ℕ} (P : FiniteProduct.{u} n)
     simpa only [Real.rpow_two] using hnorm_rpow 2 (by norm_num)
   rw [hexponent, ← hnorm_one, ← hnorm_two,
     ← hnorm_rpow q (by linarith),
-    ← Real.rpow_mul (hnorm_nonneg q)] at hi
+    ← Real.rpow_mul (P.norm_nonneg q f)] at hi
   change P.norm 2 f ^ 2 ≤ P.norm 1 f ^ u * P.norm q f ^ v at hi
   have hc := lp_interpolation_cancel (P.norm 1 f) (P.norm 2 f) u v c
-    (hnorm_nonneg 1) hM hu huv
+    (P.norm_nonneg 1 f) hM hu huv
     (hi.trans (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow (hnorm_nonneg q) hbound hv)
-      (Real.rpow_nonneg (hnorm_nonneg 1) u)))
+      (Real.rpow_le_rpow (P.norm_nonneg q f) hbound hv)
+      (Real.rpow_nonneg (P.norm_nonneg 1 f) u)))
   have hexp : c * v / u = c * q / (q - 2) := by
     dsimp [u, v]
     field_simp [hq1.ne', (sub_pos.mpr hq).ne']
@@ -396,8 +385,6 @@ lemma centered_probability_ge_of_norm_comparison {n : ℕ}
     (1 / 4 : ℝ) * (C ^ 2)⁻¹ ≤ P.prob (fun x => 0 < g x) :=
   (by
   classical
-  have hmass (x : P.Point) : 0 ≤ P.mass x :=
-    Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
   have htwo : P.norm 2 g = Real.sqrt (P.expect (fun x => g x ^ 2)) := by
     simp only [FiniteProduct.norm, Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow]
   have hCS :
@@ -405,7 +392,7 @@ lemma centered_probability_ge_of_norm_comparison {n : ℕ}
         4 * P.expect (fun x => g x ^ 2) * P.prob (fun x => 0 < g x) := by
     simpa [FiniteProduct.norm, FiniteProduct.expect, FiniteProduct.prob,
       FiniteProduct.indicator, Set.indicator] using
-      FiniteNorms.centered_abs_sum_sq_le P.mass hmass g hmean
+      FiniteNorms.centered_abs_sum_sq_le P.mass P.mass_nonneg g hmean
   have hnorm_sq := pow_le_pow_left₀
     (show 0 ≤ P.norm 2 g by rw [htwo]; exact Real.sqrt_nonneg _) hnorm 2
   rw [htwo, Real.sq_sqrt hsecond.le, mul_pow] at hnorm_sq
@@ -656,14 +643,8 @@ theorem lowDegree_omission_le_of_stable_bound {n : ℕ}
   (by
   classical
   have hsquare (g : P.Point → ℝ) :
-      0 ≤ P.expect (fun x => g x ^ 2) := by
-    unfold FiniteProduct.expect
-    exact Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-        (sq_nonneg _)
-  have hinfluence (i : Fin n) : 0 ≤ P.influence i f :=
-    hsquare (P.laplacian i f)
+      0 ≤ P.expect (fun x => g x ^ 2) :=
+    P.expect_nonneg fun _ => sq_nonneg _
   calc
     ρ ^ k * (∑ S : Finset (Fin n),
         if S.card ≤ k ∧ ¬ S ⊆ J then
@@ -679,17 +660,17 @@ theorem lowDegree_omission_le_of_stable_bound {n : ℕ}
       intro i _
       by_cases hi : i ∈ J
       · rw [if_pos hi]
-        exact mul_nonneg (Real.sqrt_nonneg τ) (hinfluence i)
+        exact mul_nonneg (Real.sqrt_nonneg τ) (P.influence_nonneg i f)
       · rw [if_neg hi]
         calc
           _ ≤ P.influence i f ^ (3 / 2 : ℝ) := hstable i
           _ = P.influence i f * Real.sqrt (P.influence i f) := by
             rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
-              Real.rpow_add_of_nonneg (hinfluence i) zero_le_one (by norm_num),
+              Real.rpow_add_of_nonneg (P.influence_nonneg i f) zero_le_one (by norm_num),
               Real.rpow_one, ← Real.sqrt_eq_rpow]
           _ ≤ P.influence i f * Real.sqrt τ :=
             mul_le_mul_of_nonneg_left
-              (Real.sqrt_le_sqrt (houtside i hi)) (hinfluence i)
+              (Real.sqrt_le_sqrt (houtside i hi)) (P.influence_nonneg i f)
           _ = Real.sqrt τ * P.influence i f := mul_comm _ _
     _ = Real.sqrt τ * P.totalInfluence f := by
       rw [FiniteProduct.totalInfluence, Finset.mul_sum]

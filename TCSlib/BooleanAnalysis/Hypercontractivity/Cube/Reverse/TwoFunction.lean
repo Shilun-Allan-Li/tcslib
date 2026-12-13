@@ -38,6 +38,11 @@ variable {n : ℕ}
 
 attribute [local simp] BooleanAnalysis.Hypercontractivity.cubeLpNorm
 
+/-- The uniform weights on the Boolean cube sum to one. -/
+private theorem sum_uniform_weights {n : ℕ} : ∑ _x : BoolCube n, uniformWeight n = 1 := by
+  unfold uniformWeight
+  simp [Finset.card_univ]
+
 /-- Extended power means of a nonnegative function are nondecreasing in their exponent
 up to one. [OD14, Exs. 10.6--10.9, extended-mean calculus]
 
@@ -47,14 +52,6 @@ If a function has a zero, use the stipulated zero value of its nonpositive means
 private lemma lpMean_exponent_mono (a b : ℝ) (hab : a ≤ b) (hb : b ≤ 1)
     (f : BooleanFunc n) (hf : IsNonnegative f) :
     lpMean a f ≤ lpMean b f := by
-  have lpMean_nonneg_all (p : ℝ) (f : BooleanFunc n) : 0 ≤ lpMean p f := by
-    unfold lpMean
-    split_ifs
-    · exact le_rfl
-    · positivity
-    · exact Real.rpow_nonneg (by
-        rw [expect_eq_fintypeExpect]
-        exact Finset.expect_nonneg fun x _ ↦ Real.rpow_nonneg (abs_nonneg (f x)) p) _
   have expect_pos_of_pos (f : BooleanFunc n) (hf : ∀ x, 0 < f x) : 0 < expect f := by
     unfold expect uniformWeight
     exact mul_pos (pow_pos (by norm_num) _)
@@ -63,23 +60,23 @@ private lemma lpMean_exponent_mono (a b : ℝ) (hab : a ≤ b) (hb : b ≤ 1)
       (f : BooleanFunc n) (hf : ∀ x, 0 ≤ f x) :
       (expect f) ^ t ≤ expect (fun x ↦ f x ^ t) := by
     unfold expect
-    have hw : ∑ _x : BoolCube n, uniformWeight n = 1 := by
-      unfold uniformWeight
-      simp [Finset.card_univ]
     have h := Real.rpow_arith_mean_le_arith_mean_rpow
       (Finset.univ : Finset (BoolCube n)) (fun _ ↦ uniformWeight n) f
-      (fun _ _ ↦ pow_nonneg (by norm_num) _) hw (fun x _ ↦ hf x) ht
+      (fun _ _ ↦ pow_nonneg (by norm_num) _) sum_uniform_weights (fun x _ ↦ hf x) ht
     simpa only [← Finset.mul_sum] using h
   have expect_log_le_log_expect (f : BooleanFunc n) (hf : ∀ x, 0 < f x) :
       expect (fun x ↦ Real.log (f x)) ≤ Real.log (expect f) := by
     unfold expect
-    have hw : ∑ _x : BoolCube n, uniformWeight n = 1 := by
-      unfold uniformWeight
-      simp [Finset.card_univ]
     have h := strictConcaveOn_log_Ioi.concaveOn.le_map_sum
       (t := (Finset.univ : Finset (BoolCube n))) (w := fun _ ↦ uniformWeight n) (p := f)
-      (fun _ _ ↦ pow_nonneg (by norm_num) _) hw (fun x _ ↦ hf x)
+      (fun _ _ ↦ pow_nonneg (by norm_num) _) sum_uniform_weights (fun x _ ↦ hf x)
     simpa only [smul_eq_mul, ← Finset.mul_sum] using h
+  have log_rpow_jensen (r : ℝ) (f : BooleanFunc n) (hf : ∀ x, 0 < f x) :
+      r * expect (fun x ↦ Real.log (f x)) ≤ Real.log (expect (fun x ↦ f x ^ r)) := by
+    have h := expect_log_le_log_expect (fun x ↦ f x ^ r)
+      (fun x ↦ Real.rpow_pos_of_pos (hf x) r)
+    simp_rw [Real.log_rpow (hf _)] at h
+    rwa [ThresholdFunctions.expect_const_mul] at h
   have lpMean_mono_pos_exp {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
       (f : BooleanFunc n) (hf : IsNonnegative f) : lpMean a f ≤ lpMean b f := by
     have hb : 0 < b := lt_of_lt_of_le ha hab
@@ -151,15 +148,7 @@ private lemma lpMean_exponent_mono (a b : ℝ) (hab : a ≤ b) (hb : b ≤ 1)
         expect_pos_of_pos _ fun x ↦ Real.rpow_pos_of_pos (hfpos x) a
       rw [Real.rpow_def_of_pos hA]
       apply Real.exp_le_exp.mpr
-      have hJ := expect_log_le_log_expect (fun x ↦ f x ^ a)
-        (fun x ↦ Real.rpow_pos_of_pos (hfpos x) a)
-      simp_rw [Real.log_rpow (hfpos _)] at hJ
-      have hJ' : a * expect (fun x ↦ Real.log (f x)) ≤
-          Real.log (expect (fun x ↦ f x ^ a)) := by
-        convert hJ using 1
-        unfold expect
-        rw [← Finset.mul_sum]
-        ring
+      have hJ' := log_rpow_jensen a f hfpos
       calc
         Real.log (expect (fun x ↦ f x ^ a)) * (1 / a) =
             Real.log (expect (fun x ↦ f x ^ a)) / a := by ring_nf
@@ -182,15 +171,7 @@ private lemma lpMean_exponent_mono (a b : ℝ) (hab : a ≤ b) (hb : b ≤ 1)
         expect_pos_of_pos _ fun x ↦ Real.rpow_pos_of_pos (hfpos x) b
       rw [Real.rpow_def_of_pos hB]
       apply Real.exp_le_exp.mpr
-      have hJ := expect_log_le_log_expect (fun x ↦ f x ^ b)
-        (fun x ↦ Real.rpow_pos_of_pos (hfpos x) b)
-      simp_rw [Real.log_rpow (hfpos _)] at hJ
-      have hJ' : b * expect (fun x ↦ Real.log (f x)) ≤
-          Real.log (expect (fun x ↦ f x ^ b)) := by
-        convert hJ using 1
-        unfold expect
-        rw [← Finset.mul_sum]
-        ring
+      have hJ' := log_rpow_jensen b f hfpos
       calc
         expect (fun x ↦ Real.log (f x)) ≤
             Real.log (expect (fun x ↦ f x ^ b)) / b :=
@@ -227,14 +208,6 @@ theorem reverse_bonami_beckner_two_function (p q ρ : ℝ)
     (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hρsq : ρ ^ 2 ≤ (1 - p) * (1 - q))
     (f g : BooleanFunc n) (hf : IsNonnegative f) (hg : IsNonnegative g) :
     innerProduct f (noiseOp ρ g) ≥ lpMean p f * lpMean q g := by
-  have lpMean_nonneg_all (r : ℝ) (u : BooleanFunc n) : 0 ≤ lpMean r u := by
-    unfold lpMean
-    split_ifs
-    · exact le_rfl
-    · exact (Real.exp_pos _).le
-    · exact Real.rpow_nonneg (by
-        rw [expect_eq_fintypeExpect]
-        exact Finset.expect_nonneg fun x _ ↦ Real.rpow_nonneg (abs_nonneg _) _) _
   have lpMean_zero_le_expect (u : BooleanFunc n) (hu : IsNonnegative u) :
       lpMean 0 u ≤ expect u := by
     convert lpMean_exponent_mono 0 1 (by norm_num) le_rfl u hu using 1

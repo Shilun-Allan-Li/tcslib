@@ -96,13 +96,8 @@ private theorem product_stability_sq_eq_norm_noise_sq {n : ℕ}
     apply Finset.sum_congr rfl
     intro S _
     rw [RandomizationAux.component_noise, ← mul_assoc, ← mul_pow, pow_two]
-  have hnonneg : 0 ≤ P.expect (fun x => P.noise c f x ^ 2) := by
-    unfold FiniteProduct.expect
-    apply Finset.sum_nonneg
-    intro x _
-    apply mul_nonneg _ (sq_nonneg _)
-    unfold FiniteProduct.mass
-    exact Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
+  have hnonneg : 0 ≤ P.expect (fun x => P.noise c f x ^ 2) :=
+    P.expect_nonneg fun _ => sq_nonneg _
   calc
     P.stability (c ^ 2) f = P.expect (fun x => P.noise c f x ^ 2) := by
       unfold FiniteProduct.stability
@@ -130,14 +125,9 @@ private theorem product_indicator_norm_sq {n : ℕ} (P : FiniteProduct.{u} n)
     funext x
     by_cases hx : A x <;>
       simp [FiniteProduct.indicator, hx, Real.zero_rpow hp.ne']
-  have hnonneg : 0 ≤ P.prob A := by
-    unfold FiniteProduct.prob FiniteProduct.expect
-    apply Finset.sum_nonneg
-    intro x _
-    apply mul_nonneg
-    · unfold FiniteProduct.mass
-      exact Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
-    · by_cases hx : A x <;> simp [FiniteProduct.indicator, hx]
+  have hnonneg : 0 ≤ P.prob A :=
+    P.expect_nonneg fun x => by
+      by_cases hx : A x <;> simp [FiniteProduct.indicator, hx]
   unfold FiniteProduct.norm
   rw [hmoment]
   change (P.prob A ^ (1 / p)) ^ 2 = P.prob A ^ (2 / p)
@@ -173,8 +163,7 @@ theorem product_smallSet_expansion {n : ℕ} (P : FiniteProduct.{u} n)
           · simpa [FiniteProduct.indicator, hx] using
               le_abs_self (P.noise ρ (P.indicator A) x)
           · simp [FiniteProduct.indicator, hx]
-        · unfold FiniteProduct.mass
-          exact Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
+        · exact P.mass_nonneg x
       _ ≤ P.norm 1 (P.indicator A) :=
         P.noise_norm_one_le ρ hρ hbound (P.indicator A)
       _ = P.prob A := by
@@ -197,17 +186,13 @@ theorem product_smallSet_expansion {n : ℕ} (P : FiniteProduct.{u} n)
     have hcontract :=
       (product_hypercontractivity P lam q (Real.sqrt ρ) hlam hlam1 hπ hq
         (Real.sqrt_nonneg ρ) hrate (P.indicator A)).2
-    have hnorm : 0 ≤ P.norm 2 (P.noise (Real.sqrt ρ) (P.indicator A)) := by
-      unfold FiniteProduct.norm
-      rw [← Real.sqrt_eq_rpow]
-      exact Real.sqrt_nonneg _
     calc
       P.stability ρ (P.indicator A) =
           P.norm 2 (P.noise (Real.sqrt ρ) (P.indicator A)) ^ 2 := by
         simpa only [Real.sq_sqrt hρ] using
           product_stability_sq_eq_norm_noise_sq P (Real.sqrt ρ) (P.indicator A)
       _ ≤ P.norm (q / (q - 1)) (P.indicator A) ^ 2 :=
-        pow_le_pow_left₀ hnorm hcontract 2
+        pow_le_pow_left₀ (P.norm_nonneg 2 _) hcontract 2
       _ = P.prob A ^ (2 / (q / (q - 1))) :=
         product_indicator_norm_sq P (q / (q - 1))
           (div_pos (by linarith) (by linarith)) A
@@ -232,13 +217,8 @@ private theorem product_stableInfluence_eq_sq_norm_noise_laplacian
       P.norm 2 (P.noise (Real.sqrt ρ) (P.laplacian i f)) ^ 2 := (by
   classical
   have hnonneg :
-      0 ≤ P.expect (fun x => P.noise (Real.sqrt ρ) (P.laplacian i f) x ^ 2) := by
-    unfold FiniteProduct.expect
-    apply Finset.sum_nonneg
-    intro x _
-    apply mul_nonneg _ (sq_nonneg _)
-    unfold FiniteProduct.mass
-    exact Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le
+      0 ≤ P.expect (fun x => P.noise (Real.sqrt ρ) (P.laplacian i f) x ^ 2) :=
+    P.expect_nonneg fun _ => sq_nonneg _
   unfold FiniteProduct.norm
   simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow]
   rw [Real.sq_sqrt hnonneg, P.parseval]
@@ -283,9 +263,7 @@ private theorem product_boolean_residual_abs_expect {n : ℕ}
       _ = ∑ y, P.mass y := by
         apply Finset.sum_congr rfl
         intro y _
-        rw [abs_mul, abs_of_nonneg (show 0 ≤ P.mass y from by
-          unfold FiniteProduct.mass
-          exact Finset.prod_nonneg fun j _ => (P.weight_pos j (y j)).le)]
+        rw [abs_mul, abs_of_nonneg (P.mass_nonneg y)]
         rcases hf (fun j => if j ∈ S then x j else y j) with hy | hy <;>
           simp [hy]
       _ = 1 := P.mass_sum
@@ -365,8 +343,7 @@ private theorem product_laplacian_abs_moment_le_influence
       apply Finset.sum_le_sum
       intro x _
       apply mul_le_mul_of_nonneg_left (hpower _)
-      unfold FiniteProduct.mass
-      exact Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le
+      exact P.mass_nonneg x
     _ = (2 - p) * P.expect (fun x => |P.laplacian i f x|) +
         (p - 1) * P.influence i f := by
       simp only [FiniteProduct.expect, FiniteProduct.influence, Finset.mul_sum,
@@ -400,23 +377,14 @@ private theorem product_stableInfluence_le_of_norm_noise_laplacian_le
       linarith
     · apply (div_le_iff₀ (show 0 < q - 1 by linarith)).2
       linarith
-  have hnorm : 0 ≤ P.norm 2 (P.noise (Real.sqrt ρ) (P.laplacian i f)) := by
-    unfold FiniteProduct.norm
-    rw [← Real.sqrt_eq_rpow]
-    exact Real.sqrt_nonneg _
-  have hmoment : 0 ≤ P.expect (fun x => |P.laplacian i f x| ^ p) := by
-    unfold FiniteProduct.expect
-    apply Finset.sum_nonneg
-    intro x _
-    apply mul_nonneg _ (Real.rpow_nonneg (abs_nonneg _) _)
-    unfold FiniteProduct.mass
-    exact Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le
+  have hmoment : 0 ≤ P.expect (fun x => |P.laplacian i f x| ^ p) :=
+    P.expect_nonneg (fun x => Real.rpow_nonneg (abs_nonneg (P.laplacian i f x)) p)
   calc
     ρ * P.stableInfluence ρ i f =
         P.norm 2 (P.noise (Real.sqrt ρ) (P.laplacian i f)) ^ 2 :=
       product_stableInfluence_eq_sq_norm_noise_laplacian P ρ hρ f i
     _ ≤ P.norm p (P.laplacian i f) ^ 2 :=
-      pow_le_pow_left₀ hnorm hcontract 2
+      pow_le_pow_left₀ (P.norm_nonneg 2 _) hcontract 2
     _ = P.expect (fun x => |P.laplacian i f x| ^ p) ^ (2 / p) := by
       unfold FiniteProduct.norm
       rw [← Real.rpow_two, ← Real.rpow_mul hmoment]
@@ -515,12 +483,6 @@ theorem product_kkl_isoperimetric {n : ℕ} (P : FiniteProduct.{u} n)
   classical
   let ρ : ℝ := Real.sqrt lam / 3
   have hρ : 0 < ρ := div_pos (Real.sqrt_pos.mpr hlam) (by norm_num)
-  have hinfluence (i : Fin n) : 0 ≤ P.influence i f := by
-    unfold FiniteProduct.influence FiniteProduct.expect
-    exact Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le)
-        (sq_nonneg _)
   have hVI : P.variance f ≤ P.totalInfluence f := by
     have h := ComparisonAux.variance_rpow_ratio_le_noisy_total P f hvar 1 zero_lt_one
     simpa only [Real.one_rpow, one_pow, mul_one,
@@ -541,7 +503,7 @@ theorem product_kkl_isoperimetric {n : ℕ} (P : FiniteProduct.{u} n)
         product_stableInfluence_four P lam hlam
           (hlamhalf.trans (by norm_num)) hπ f hf i
   obtain ⟨i, hi⟩ := FiniteNorms.exists_sq_div_sum_le_of_sum_three_halves
-    (fun i => P.influence i f) hinfluence hI
+    (fun i => P.influence i f) (fun i => P.influence_nonneg i f) hI
     (P.variance f * ρ ^ (P.totalInfluence f / P.variance f))
     (mul_nonneg hvar.le (Real.rpow_nonneg hρ.le _))
     ((ComparisonAux.variance_rpow_ratio_le_noisy_total P f hvar ρ hρ).trans hstable)
@@ -570,12 +532,6 @@ theorem product_kkl : ∃ c : ℝ, 0 < c ∧
     ComparisonAux.kkl_log_parameters lam hlam hlamhalf
   have hL : 0 < Real.log (1 / lam) := by linarith
   have hx : 0 ≤ Real.log (n : ℝ) := Real.log_natCast_nonneg n
-  have hinfluence (i : Fin n) : 0 ≤ P.influence i f := by
-    unfold FiniteProduct.influence FiniteProduct.expect
-    exact Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le)
-        (sq_nonneg _)
   have htarget :
       (1 / 100 : ℝ) / Real.log (1 / lam) * P.variance f *
         (Real.log (n : ℝ) / n) =
@@ -632,7 +588,7 @@ theorem product_kkl : ∃ c : ℝ, 0 < c ∧
             mul_neg, neg_mul] using hi
   · refine ⟨⟨0, by omega⟩, ?_⟩
     exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt hvar)
-      (div_nonneg hx (by positivity))).trans (hinfluence _)
+      (div_nonneg hx (by positivity))).trans (P.influence_nonneg _ f)
 )
 
 
@@ -654,12 +610,6 @@ theorem product_friedgut_junta : ∃ C : ℝ, 0 < C ∧
   refine ⟨(100 : ℝ), by norm_num, ?_⟩
   intro n P lam hlam hlamhalf hπ f hf ε hε hε1
   let I : ℝ := P.totalInfluence f
-  have hinfluence (i : Fin n) : 0 ≤ P.influence i f := by
-    unfold FiniteProduct.influence FiniteProduct.expect
-    exact Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le)
-        (sq_nonneg _)
   by_cases hsmall : I ≤ ε
   · -- Small total influence permits a constant Boolean approximation.
     have htail :
@@ -685,7 +635,6 @@ theorem product_friedgut_junta : ∃ C : ℝ, 0 < C ∧
     let t : ℝ := I / ε
     have ht : 1 < t :=
       (lt_div_iff₀ hε).2 (by simpa only [one_mul] using hlarge)
-    have ht0 : 0 ≤ t := by linarith
     have htI : t * ε = I := by
       dsimp only [t]
       exact div_mul_cancel₀ I hε.ne'
@@ -738,7 +687,7 @@ theorem product_friedgut_junta : ∃ C : ℝ, 0 < C ∧
               (fun i hi => (Finset.mem_filter.mp hi).2)
         _ ≤ I :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ J)
-            (fun i _ _ => hinfluence i)
+            (fun i _ _ => P.influence_nonneg i f)
     have hsize : (J.card : ℝ) ≤ (1 / lam) ^ (100 * I / ε) := by
       calc
         (J.card : ℝ) ≤ I / τ := hcard
@@ -821,17 +770,13 @@ theorem product_smallSet_expansion_sharp {n : ℕ} (P : FiniteProduct.{u} n)
   have hcontract :=
     (product_hypercontractivity_sharp P lam q (Real.sqrt ρ) hlam hlamhalf hπ hq
       (Real.sqrt_nonneg ρ) hrate (P.indicator A)).2
-  have hnorm : 0 ≤ P.norm 2 (P.noise (Real.sqrt ρ) (P.indicator A)) := by
-    unfold FiniteProduct.norm
-    rw [← Real.sqrt_eq_rpow]
-    exact Real.sqrt_nonneg _
   calc
     P.stability ρ (P.indicator A) =
         P.norm 2 (P.noise (Real.sqrt ρ) (P.indicator A)) ^ 2 := by
       simpa only [Real.sq_sqrt hρ] using
         product_stability_sq_eq_norm_noise_sq P (Real.sqrt ρ) (P.indicator A)
     _ ≤ P.norm (q / (q - 1)) (P.indicator A) ^ 2 :=
-      pow_le_pow_left₀ hnorm hcontract 2
+      pow_le_pow_left₀ (P.norm_nonneg 2 _) hcontract 2
     _ = P.prob A ^ (2 / (q / (q - 1))) :=
       product_indicator_norm_sq P (q / (q - 1))
         (div_pos (by linarith) (by linarith)) A

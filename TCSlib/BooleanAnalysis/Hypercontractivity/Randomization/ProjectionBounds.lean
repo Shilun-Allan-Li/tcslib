@@ -154,13 +154,8 @@ take the `1/q` power. -/
 theorem product_norm_const_mul {n : ℕ} (P : FiniteProduct.{u} n)
     (q : ℝ) (hq : 0 < q) (a : ℝ) (ha : 0 ≤ a) (f : P.Point → ℝ) :
     P.norm q (fun x => a * f x) = a * P.norm q f := by
-  have hmoment : 0 ≤ P.expect (fun x => |f x| ^ q) := by
-    unfold FiniteProduct.expect
-    apply Finset.sum_nonneg
-    intro x _
-    apply mul_nonneg _ (Real.rpow_nonneg (abs_nonneg _) _)
-    unfold FiniteProduct.mass
-    exact Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le
+  have hmoment : 0 ≤ P.expect (fun x => |f x| ^ q) :=
+    P.expect_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
   unfold FiniteProduct.norm
   simp_rw [abs_mul, abs_of_nonneg ha, Real.mul_rpow ha (abs_nonneg _)]
   rw [P.expect_const_mul, Real.mul_rpow (Real.rpow_nonneg ha q) hmoment]
@@ -180,10 +175,7 @@ theorem randomizationNorm_le_of_pointwise_cube_bound {n : ℕ}
   classical
   have hmoment (h : P.Point → ℝ) :
       0 ≤ P.expect (fun x => expect (fun r => |randomization P h r x| ^ q)) :=
-    Finset.sum_nonneg fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
-        (expect_rpow_abs_nonneg q (fun r => randomization P h r x))
+    P.expect_nonneg fun x => expect_rpow_abs_nonneg q (fun r => randomization P h r x)
   unfold randomizationNorm
   calc
     (P.expect (fun x => expect (fun r => |randomization P f r x| ^ q))) ^ (1 / q) ≤
@@ -194,7 +186,7 @@ theorem randomizationNorm_le_of_pointwise_cube_bound {n : ℕ}
       apply Finset.sum_le_sum
       intro x _
       apply mul_le_mul_of_nonneg_left _
-        (Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
+        (P.mass_nonneg x)
       have h := Real.rpow_le_rpow
         (Real.rpow_nonneg (expect_rpow_abs_nonneg q
           (fun r => randomization P f r x)) _) (hbound x) hq.le
@@ -349,7 +341,7 @@ theorem product_selfAdjoint_bound {n : ℕ} (P : FiniteProduct.{u} n)
   have hsmall : P.norm q (U f) ≤ P.norm q f := by
     unfold FiniteProduct.norm FiniteProduct.expect
     refine FiniteNorms.selfAdjoint_contraction P.mass
-      (fun x => Finset.prod_nonneg fun i _ => (P.weight_pos i (x i)).le)
+      P.mass_nonneg
       U ?_ q hq ?_ f
     · intro g h
       simpa only [FiniteProduct.expect, U, Finset.mul_sum, mul_assoc, mul_left_comm] using

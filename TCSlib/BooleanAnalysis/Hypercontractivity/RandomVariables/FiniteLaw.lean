@@ -150,7 +150,20 @@ theorem ae_two_point_of_mass_sum (Ω : Type*) [MeasurableSpace Ω]
   rw [measure_union (Set.disjoint_left.mpr (fun ω hx hy => hxy (hx.symm.trans hy))) hy]
   exact hmass
 
-
+/-- The prescribed masses at two distinct points force almost-everywhere support on those points. -/
+theorem ae_mem_two_point {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (X : Ω → ℝ)
+    (x y lam : ℝ) (hX : Measurable X) (hxy : x ≠ y)
+    (hlam_nonneg : 0 ≤ lam) (hlam_le_one : lam ≤ 1)
+    (hmass_x : μ {ω | X ω = x} = ENNReal.ofReal lam)
+    (hmass_y : μ {ω | X ω = y} = ENNReal.ofReal (1 - lam)) :
+    ∀ᵐ ω ∂μ, X ω ∈ ({x, y} : Finset ℝ) := by
+  classical
+  have hmass : μ {ω | X ω = x} + μ {ω | X ω = y} = 1 := by
+    rw [hmass_x, hmass_y, ← ENNReal.ofReal_add hlam_nonneg (sub_nonneg.mpr hlam_le_one),
+      show lam + (1 - lam) = 1 by ring, ENNReal.ofReal_one]
+  simpa only [Finset.mem_insert, Finset.mem_singleton] using
+    ae_two_point_of_mass_sum Ω μ X x y hX hxy hmass
 
 /-- For a measurable real random variable `X` on a probability space, with masses
 `lam` and `1 - lam` at distinct real points `x` and `y`, where `0 ≤ lam ≤ 1`,
@@ -174,13 +187,7 @@ theorem two_point_affine_norm_sq {Ω : Type*} [MeasurableSpace Ω]
     rvLpNorm (fun ω => a + b * X ω) μ q ^ (2 : ℕ) =
       (lam * |a + b * x| ^ q + (1 - lam) * |a + b * y| ^ q) ^ (2 / q) := by
   classical
-  have hmass : μ {ω | X ω = x} + μ {ω | X ω = y} = 1 := by
-    rw [hmass_x, hmass_y,
-      ← ENNReal.ofReal_add hlam_nonneg (sub_nonneg.mpr hlam_le_one)]
-    rw [show lam + (1 - lam) = 1 by ring, ENNReal.ofReal_one]
-  have hs : ∀ᵐ ω ∂μ, X ω ∈ ({x, y} : Finset ℝ) := by
-    simpa only [Finset.mem_insert, Finset.mem_singleton] using
-      ae_two_point_of_mass_sum Ω μ X x y hX hxy hmass
+  have hs := ae_mem_two_point μ X x y lam hX hxy hlam_nonneg hlam_le_one hmass_x hmass_y
   rw [finite_law_affine_norm_sq μ X {x, y} hX hs q hq a b]
   simp [hxy, hmass_x, hmass_y, ENNReal.toReal_ofReal hlam_nonneg,
     ENNReal.toReal_ofReal (sub_nonneg.mpr hlam_le_one)]
@@ -209,13 +216,8 @@ theorem centered_two_point_moments {Ω : Type*} [MeasurableSpace Ω]
     (∫ ω, X ω ∂μ) = 0 ∧ rvLpNorm X μ 2 ^ (2 : ℕ) = lam * (1 - lam) := by
   classical
   have hxy : 1 - lam ≠ -lam := by linarith
-  have hmass : μ {ω | X ω = 1 - lam} + μ {ω | X ω = -lam} = 1 := by
-    rw [hmass_pos, hmass_neg,
-      ← ENNReal.ofReal_add hlam_nonneg (sub_nonneg.mpr hlam_le_one)]
-    rw [show lam + (1 - lam) = 1 by ring, ENNReal.ofReal_one]
-  have hs : ∀ᵐ ω ∂μ, X ω ∈ ({1 - lam, -lam} : Finset ℝ) := by
-    simpa only [Finset.mem_insert, Finset.mem_singleton] using
-      ae_two_point_of_mass_sum Ω μ X (1 - lam) (-lam) hX hxy hmass
+  have hs := ae_mem_two_point μ X (1 - lam) (-lam) lam hX hxy
+    hlam_nonneg hlam_le_one hmass_pos hmass_neg
   constructor
   · calc
       (∫ ω, X ω ∂μ) = lam * (1 - lam) + (1 - lam) * (-lam) := by

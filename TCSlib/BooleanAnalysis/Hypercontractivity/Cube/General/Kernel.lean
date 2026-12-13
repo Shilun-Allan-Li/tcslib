@@ -94,6 +94,13 @@ lemma noiseOp_eq_kernel_sum (ρ : ℝ) (g : BooleanFunc n) (x : BoolCube n) :
   rw [← sum_fourier_kernel]
   simp +decide [mul_assoc, mul_comm, mul_left_comm, Finset.mul_sum]
 
+/-- At zero correlation, the noise operator returns the constant expectation. -/
+lemma noiseOp_zero {n : ℕ} (u : BooleanFunc n) : noiseOp 0 u = fun _ ↦ expect u := by
+  funext x
+  rw [noiseOp_eq_kernel_sum]
+  unfold noiseKernel expect uniformWeight
+  simp [Finset.prod_const, Finset.card_univ, ← Finset.mul_sum]
+
 /-! ## Inner Product as Kernel-Weighted Sum -/
 
 /-- `⟨f, T_ρ g⟩ = (1/2^n) ∑_{x,y} K_ρ(x,y) · f(x) · g(y)`.

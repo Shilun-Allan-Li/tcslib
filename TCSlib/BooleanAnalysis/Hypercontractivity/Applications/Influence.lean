@@ -184,12 +184,9 @@ theorem stableInfluence_le {n : ℕ} (f : BooleanFunc n) (hf : isPmOne f)
         (influence i f) ^ (1 / (1 + ρ)) := by
     simpa only [l2Norm, innerProduct, Real.sqrt_eq_rpow, Real.rpow_two,
       pow_two, abs_mul_abs_self] using hc
-  have hI : 0 ≤ influence i f := by
-    rw [ThresholdFunctions.influence_eq_expect_derivative_sq]
-    exact ThresholdFunctions.expect_nonneg (fun x => sq_nonneg _)
   rw [noisyInfluence_eq_sq_norm_derivative f i ρ hρ0]
   convert pow_le_pow_left₀ (Real.sqrt_nonneg _) hcontract 2 using 1
-  rw [← Real.rpow_mul_natCast hI]
+  rw [← Real.rpow_mul_natCast (influence_nonneg i f)]
   congr 1
   norm_num; ring
 )

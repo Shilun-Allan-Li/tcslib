@@ -68,12 +68,8 @@ lemma degree_zero_const {n : ℕ} (f : BooleanFunc n) (hf : has_degree_at_most f
 **Source:** [OD14, Cor. 9.6 (proof)]. -/
 lemma degree_zero_fourth_moment {n : ℕ} (f : BooleanFunc n) (hf : has_degree_at_most f 0) :
     expect (fun x => f x ^ 4) = (expect (fun x => f x ^ 2)) ^ 2 := by
-  -- Since $f$ is constant, we have $f(x) = f(default)$ for all $x$.
-  have h_const : ∀ x : BoolCube n, f x = f default := by
-    exact fun x => degree_zero_const f hf x;
-  unfold expect; simp +decide [ h_const ] ; ring_nf;
-  unfold uniformWeight; norm_num [ pow_mul ] ; ring_nf;
-  simp [ pow_mul' ]
+  simp only [degree_zero_const f hf, expect_eq_fintypeExpect, Fintype.expect_const]
+  ring
 
 /-- Closes the algebraic recurrence in the inductive proof of the Bonami bound.
 
@@ -119,35 +115,12 @@ lemma bonami_expect {n : ℕ} (k : ℕ) (f : BooleanFunc n)
       exact le_of_eq (degree_zero_fourth_moment f hf)
     · -- k ≥ 1: write k = m + 1
       obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := Nat.exists_eq_succ_of_ne_zero hk
-      -- Define g = avgLast f, h = diffLast f
-      set g := avgLast f
-      set hh := diffLast f
-      -- Apply the decompositions
-      rw [fourth_moment_decomp f, second_moment_decomp f]
-      -- Get degree bounds
-      have hg_deg : has_degree_at_most g (m + 1) := degree_avgLast f (m + 1) hf
-      have hh_deg : has_degree_at_most hh m := by
-        have := degree_diffLast f (m + 1) hf
-        simp at this
-        exact this
-      -- Apply IH
-      have hg_bound := ih (m + 1) g hg_deg
-      have hh_bound := ih m hh hh_deg
-      -- Get non-negativity
-      have ha := expect_sq_nonneg g
-      have hb := expect_sq_nonneg hh
-      have hA := expect_fourth_nonneg g
-      have hB := expect_fourth_nonneg hh
-      -- Get Cauchy-Schwarz
-      have hCS := expect_cs_sq g hh
-      -- Apply the algebraic lemma
-      set a := expect (fun x => g x ^ 2)
-      set b := expect (fun x => hh x ^ 2)
-      set A := expect (fun x => g x ^ 4)
-      set B := expect (fun x => hh x ^ 4)
-      set C := expect (fun x => g x ^ 2 * hh x ^ 2)
-      have hC_nn : 0 ≤ C := expect_sq_nonneg_prod g hh
-      exact bonami_algebra ha hb hB hC_nn hg_bound hh_bound hCS
+      rw [fourth_moment_decomp, second_moment_decomp]
+      exact bonami_algebra (expect_sq_nonneg _) (expect_sq_nonneg _)
+        (expect_fourth_nonneg _) (expect_sq_nonneg_prod _ _)
+        (ih (m + 1) _ (degree_avgLast f (m + 1) hf))
+        (ih m _ (by simpa using degree_diffLast f (m + 1) hf))
+        (expect_cs_sq _ _)
 
 /-- Identifies finite-space moments under a uniform measure with combinatorial expectations.
 

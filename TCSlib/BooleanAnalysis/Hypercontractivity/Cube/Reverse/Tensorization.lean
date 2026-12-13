@@ -211,20 +211,9 @@ lemma lpMean_noise_antitone (q ρ σ : ℝ) (hq : q < 1)
     (f : BooleanFunc n) (hf : IsNonnegative f) :
     lpMean q (noiseOp ρ f) ≥ lpMean q (noiseOp σ f) := by
   classical
-  have mean_nonneg : ∀ (r : ℝ) (u : BooleanFunc n), 0 ≤ lpMean r u := by
-    intro r u
-    unfold lpMean
-    split_ifs
-    · exact le_rfl
-    · positivity
-    · exact Real.rpow_nonneg (by
-        rw [expect_eq_fintypeExpect]
-        exact Finset.expect_nonneg fun x _ ↦ Real.rpow_nonneg (abs_nonneg (u x)) r) _
-  have expect_pos : ∀ (u : BooleanFunc n), (∀ x, 0 < u x) → 0 < expect u := by
-    intro u hu
-    unfold expect uniformWeight
-    exact mul_pos (pow_pos (by norm_num) _)
-      (Finset.sum_pos (fun x _ ↦ hu x) Finset.univ_nonempty)
+  have expect_pos (u : BooleanFunc n) (hu : ∀ x, 0 < u x) : 0 < expect u := by
+    rw [expect_eq_fintypeExpect]
+    exact Finset.expect_pos (fun x _ ↦ hu x) Finset.univ_nonempty
   have noise_positive : ∀ (τ : ℝ), 0 ≤ τ → τ ≤ 1 → ∀ (u : BooleanFunc n),
       (∀ x, 0 < u x) → ∀ x, 0 < noiseOp τ u x := by
     intro τ hτ0 hτ1 u hu x
@@ -243,15 +232,6 @@ lemma lpMean_noise_antitone (q ρ σ : ℝ) (hq : q < 1)
             (noiseKernel_nonneg hτ0 hτ1 x y) (hu y).le)
           (Finset.mem_univ x)
         simpa using h
-  have kernel_double_sum : ∀ (τ : ℝ), 0 ≤ τ → τ ≤ 1 → ∀ (u : BooleanFunc n),
-      ∑ x : BoolCube n, ∑ y : BoolCube n,
-          noiseKernel τ x y * u y = ∑ y : BoolCube n, u y := by
-    intro τ hτ0 hτ1 u
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y hy
-    rw [← Finset.sum_mul,
-      noiseKernel_sum_left hτ0 hτ1 y, one_mul]
   have convex_rpow_of_neg : ∀ {r : ℝ}, r < 0 →
       ConvexOn ℝ (Set.Ioi 0) (fun x : ℝ ↦ x ^ r) := by
     intro r hr
@@ -291,7 +271,7 @@ lemma lpMean_noise_antitone (q ρ σ : ℝ) (hq : q < 1)
     intro r τ hr0 hr1 hτ0 hτ1 u hu
     unfold expect
     refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (by norm_num) _)
-    rw [← kernel_double_sum τ hτ0 hτ1 (fun x ↦ u x ^ r)]
+    rw [← sum_noiseKernel_mul hτ0 hτ1 (fun x ↦ u x ^ r)]
     refine Finset.sum_le_sum fun x _ ↦ ?_
     rw [noiseOp_eq_kernel_sum]
     exact (Real.concaveOn_rpow hr0.le hr1.le).le_map_sum
@@ -304,7 +284,7 @@ lemma lpMean_noise_antitone (q ρ σ : ℝ) (hq : q < 1)
     intro r τ hr hτ0 hτ1 u hu
     unfold expect
     refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (by norm_num) _)
-    rw [← kernel_double_sum τ hτ0 hτ1 (fun x ↦ u x ^ r)]
+    rw [← sum_noiseKernel_mul hτ0 hτ1 (fun x ↦ u x ^ r)]
     refine Finset.sum_le_sum fun x _ ↦ ?_
     rw [noiseOp_eq_kernel_sum]
     exact (convex_rpow_of_neg hr).map_sum_le
@@ -318,7 +298,7 @@ lemma lpMean_noise_antitone (q ρ σ : ℝ) (hq : q < 1)
     intro τ hτ0 hτ1 u hu
     unfold expect
     refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (by norm_num) _)
-    rw [← kernel_double_sum τ hτ0 hτ1 (fun x ↦ Real.log (u x))]
+    rw [← sum_noiseKernel_mul hτ0 hτ1 (fun x ↦ Real.log (u x))]
     refine Finset.sum_le_sum fun x _ ↦ ?_
     rw [noiseOp_eq_kernel_sum]
     exact strictConcaveOn_log_Ioi.concaveOn.le_map_sum
@@ -342,7 +322,7 @@ lemma lpMean_noise_antitone (q ρ σ : ℝ) (hq : q < 1)
     · have hrnonpos : r ≤ 0 := le_of_not_gt hrpos
       by_cases hz : ∃ x, u x = 0
       · rw [show lpMean r u = 0 by simp [lpMean, hz, hrnonpos]]
-        exact mean_nonneg r _
+        exact lpMean_nonneg_all r _
       · have hupos : ∀ x, 0 < u x := fun x ↦
           lt_of_le_of_ne (hu x) (Ne.symm (not_exists.mp hz x))
         have hnpos := noise_positive τ hτ0 hτ1 u hupos

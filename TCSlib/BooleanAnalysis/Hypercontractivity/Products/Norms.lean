@@ -26,7 +26,7 @@ No new definitions are introduced.
 * `FiniteNorms.selfAdjoint_contraction`: same-exponent contraction transfers
   between conjugate norms for self-adjoint operators.
 
-A private signed-power calculation supplies the sharp dual witness.
+A signed-power calculation supplies the sharp dual witness.
 
 ## References
 
@@ -36,6 +36,12 @@ A private signed-power calculation supplies the sharp dual witness.
 -/
 
 namespace BooleanAnalysis.Hypercontractivity.FiniteNorms
+
+/-- Absolute power moments with nonnegative finite weights are nonnegative. -/
+theorem weighted_abs_moment_nonneg {ι : Type*} [Fintype ι] (w : ι → ℝ)
+    (hw : ∀ i, 0 ≤ w i) (q : ℝ) (f : ι → ℝ) :
+    0 ≤ ∑ i, w i * |f i| ^ q :=
+  Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (Real.rpow_nonneg (abs_nonneg (f i)) q)
 
 /-- For every real exponent `q > 1` and real number `z`, the signed witness
 `g = z * |z| ^ (q - 2)` satisfies `z * g = |z| ^ q` and
@@ -48,7 +54,7 @@ positive. Rewrite the squared factor as an absolute square and combine real
 exponents to obtain the pairing identity. The absolute value of the witness
 is the `(q - 1)`st power of the absolute value of `z`; multiplying by the
 conjugate exponent gives the second identity. -/
-private theorem signed_power_dual (q : ℝ) (hq : 1 < q) (z : ℝ) :
+theorem signed_power_dual (q : ℝ) (hq : 1 < q) (z : ℝ) :
     let g : ℝ := z * |z| ^ (q - 2)
     z * g = |z| ^ q ∧ |g| ^ (q / (q - 1)) = |z| ^ q :=
   (by
@@ -161,9 +167,7 @@ theorem norm_le_of_pairing {ι : Type*} [Fintype ι]
   let M : ℝ := ∑ i, w i * |z i| ^ q
   have hconj : Real.HolderConjugate q r :=
     (Real.holderConjugate_iff_eq_conjExponent hq).2 rfl
-  have hMnonneg : 0 ≤ M :=
-    Finset.sum_nonneg fun i _ =>
-      mul_nonneg (hw i) (Real.rpow_nonneg (abs_nonneg _) _)
+  have hMnonneg : 0 ≤ M := weighted_abs_moment_nonneg w hw q z
   have hpair_eq : (∑ i, w i * z i * g i) = M := by
     apply Finset.sum_congr rfl
     intro i _
@@ -195,6 +199,35 @@ theorem norm_le_of_pairing {ι : Type*} [Fintype ι]
       _ ≤ N * M ^ (1 / r) := hbound
 )
 
+/-- A real-power norm with nonnegative weights is nonnegative. -/
+theorem weighted_norm_nonneg {ι : Type*} [Fintype ι] (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (q : ℝ) (f : ι → ℝ) : 0 ≤ (∑ i, w i * |f i| ^ q) ^ (1 / q) :=
+  Real.rpow_nonneg (weighted_abs_moment_nonneg w hw q f) _
+
+/-- A weighted norm bound for a self-adjoint map transfers to its conjugate
+exponents, reversing the input and output roles. This is the finite weighted
+form of the duality argument in [OD14, Prop. 9.19 (proof)].
+
+**Proof sketch.** Recover the output norm from pairings. Move the map to the test
+function, then apply weighted Hölder and the assumed bound. -/
+theorem selfAdjoint_norm_bound {ι : Type*} [Fintype ι]
+    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (T : (ι → ℝ) → ι → ℝ)
+    (hself : ∀ f g : ι → ℝ,
+      (∑ i, w i * T f i * g i) = ∑ i, w i * f i * T g i)
+    {p s : ℝ} (hps : Real.HolderConjugate p s) (q : ℝ) (hq : 1 < q)
+    (hbound : ∀ g : ι → ℝ,
+      (∑ i, w i * |T g i| ^ s) ^ (1 / s) ≤
+        (∑ i, w i * |g i| ^ (q / (q - 1))) ^ (1 / (q / (q - 1))))
+    (f : ι → ℝ) :
+    (∑ i, w i * |T f i| ^ q) ^ (1 / q) ≤ (∑ i, w i * |f i| ^ p) ^ (1 / p) := by
+  have hN := weighted_norm_nonneg w hw p f
+  refine norm_le_of_pairing w hw q hq (T f) _ hN ?_
+  intro g
+  rw [hself f g]
+  exact (weighted_holder w hw hps f (T g)).trans
+    (mul_le_mul_of_nonneg_left (hbound g) hN)
+
 /-- For an exponent `q > 1`, a self-adjoint operator on a finite weighted
 real function space is contractive in the weighted `q` norm whenever it is
 contractive in the conjugate norm. Weights may vanish and need not sum to one.
@@ -217,22 +250,8 @@ theorem selfAdjoint_contraction {ι : Type*} [Fintype ι]
     ∀ f : ι → ℝ,
       (∑ i, w i * |T f i| ^ q) ^ (1 / q) ≤
         (∑ i, w i * |f i| ^ q) ^ (1 / q) :=
-  (by
-  classical
-  intro f
-  have hN :
-      0 ≤ (∑ i, w i * |f i| ^ q) ^ (1 / q) :=
-    Real.rpow_nonneg
-      (Finset.sum_nonneg fun i _ =>
-        mul_nonneg (hw i) (Real.rpow_nonneg (abs_nonneg _) _)) _
-  refine norm_le_of_pairing w hw q hq (T f) _ hN ?_
-  intro g
-  rw [hself f g]
-  have hconj : Real.HolderConjugate q (q / (q - 1)) :=
-    (Real.holderConjugate_iff_eq_conjExponent hq).2 rfl
-  exact (weighted_holder w hw hconj f (T g)).trans
-    (mul_le_mul_of_nonneg_left (hcontract g) hN)
-)
+  fun f => selfAdjoint_norm_bound w hw T hself
+    ((Real.holderConjugate_iff_eq_conjExponent hq).2 rfl) q hq hcontract f
 
 /-- For nonnegative finite weights, the weight of the event `c ≤ |f|`
 is at most the `q`-moment norm divided by `c`, raised to `q`, whenever
@@ -251,9 +270,7 @@ lemma weighted_tail_le_norm_div_rpow {α : Type*} [Fintype α]
       ((∑ x, w x * |f x| ^ q) ^ (1 / q) / c) ^ q :=
   (by
   classical
-  have hmoment : 0 ≤ ∑ x, w x * |f x| ^ q :=
-    Finset.sum_nonneg fun x _ =>
-      mul_nonneg (hw x) (Real.rpow_nonneg (abs_nonneg _) _)
+  have hmoment := weighted_abs_moment_nonneg w hw q f
   rw [Real.div_rpow (Real.rpow_nonneg hmoment _) hc.le,
     ← Real.rpow_mul hmoment, one_div_mul_cancel hq.ne', Real.rpow_one]
   apply (le_div_iff₀ (Real.rpow_pos_of_pos hc q)).mpr

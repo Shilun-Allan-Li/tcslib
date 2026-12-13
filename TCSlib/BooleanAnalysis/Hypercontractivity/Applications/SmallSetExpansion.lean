@@ -130,21 +130,16 @@ lemma indicator_Lr_norm (A : Finset (BoolCube n)) {r : ℝ} (hr : 0 < r) :
 /-- Shows that the volume of a Boolean-cube set is nonnegative.
 
 **Source:** [OD14, §9.5]. -/
-lemma volume_nonneg (A : Finset (BoolCube n)) : 0 ≤ volume A := by
-  unfold volume expect uniformWeight
-  apply mul_nonneg
-  · positivity
-  · exact Finset.sum_nonneg fun x _ => setIndicator_nonneg A x
+lemma volume_nonneg (A : Finset (BoolCube n)) : 0 ≤ volume A :=
+  ThresholdFunctions.expect_nonneg (setIndicator_nonneg A)
 
 /-- Shows that the volume of a Boolean-cube set is at most one.
 
 **Source:** [OD14, §9.5]. -/
-lemma volume_le_one (A : Finset (BoolCube n)) : volume A ≤ 1 := by
-  unfold volume setIndicator BooleanAnalysis.Hypercontractivity.cubeIndicator Set.indicator;
-  unfold expect;
-  simp +decide [ uniformWeight ];
-  rw [ inv_mul_le_iff₀ ( by positivity ) ];
-  exact_mod_cast le_trans ( Finset.card_le_univ _ ) ( by norm_num )
+lemma volume_le_one (A : Finset (BoolCube n)) : volume A ≤ 1 := calc
+  volume A ≤ expect (fun _ : BoolCube n => 1) :=
+    ThresholdFunctions.expect_mono (setIndicator_le_one A)
+  _ = 1 := ThresholdFunctions.expect_const 1
 
 /-! ## Generalized Small-Set Expansion -/
 
@@ -171,10 +166,11 @@ theorem generalized_small_set_expansion
     (A B : Finset (BoolCube n)) :
     innerProduct (setIndicator A) (noiseOp ρ (setIndicator B)) ≤
     (volume A) ^ ((u - 1) / u) * (volume B) ^ (1 / p) := by
-  convert general_two_function_hypercontractivity p u hp hpu hu ρ hρ0 hρ1 hρ_bound ( setIndicator A ) ( setIndicator B ) using 1;
-  rw [ expect_abs_indicator_rpow, expect_abs_indicator_rpow ];
-  · linarith;
-  · exact div_pos ( by linarith ) ( by linarith )
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have hu0 : 0 < u / (u - 1) := div_pos (by linarith) (by linarith)
+  simpa only [expect_abs_indicator_rpow A hu0, expect_abs_indicator_rpow B hp0] using
+    general_two_function_hypercontractivity p u hp hpu hu ρ hρ0 hρ1 hρ_bound
+      (setIndicator A) (setIndicator B)
 
 /--
 **Small-Set Expansion Theorem.**

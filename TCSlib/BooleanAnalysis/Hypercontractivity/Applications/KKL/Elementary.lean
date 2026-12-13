@@ -94,9 +94,7 @@ lemma max_influence_from_sum_sq (f : BooleanFunc n) (hI : 0 < totalInfluence f) 
           apply Finset.sum_le_sum
           intro i _
           rw [sq]
-          apply mul_le_mul_of_nonneg_right (hj_max i (Finset.mem_univ i))
-          rw [influence_eq_sum_fourier]
-          exact Finset.sum_nonneg (fun S _ => by split_ifs <;> positivity)
+          exact mul_le_mul_of_nonneg_right (hj_max i (Finset.mem_univ i)) (influence_nonneg i f)
     _ = influence j f * totalInfluence f := by
           rw [← Finset.mul_sum]; rfl
 
@@ -326,19 +324,11 @@ lemma influence_entropy_nonneg (f : BooleanFunc n) (hI : 0 < totalInfluence f) :
       Real.log (totalInfluence f / influence i f) := by
   apply Finset.sum_nonneg
   intro i _
-  have hi_nn : 0 ≤ influence i f := by
-    rw [influence_eq_sum_fourier]
-    exact Finset.sum_nonneg (fun S _ => by split_ifs <;> positivity)
   by_cases hi : influence i f = 0
   · simp [hi]
-  · have hi_pos : 0 < influence i f := lt_of_le_of_ne hi_nn (Ne.symm hi)
-    have hle : influence i f ≤ totalInfluence f := by
-      show influence i f ≤ ∑ j : Fin n, influence j f
-      apply Finset.single_le_sum (f := fun j => influence j f)
-        (fun j _ => ?_) (Finset.mem_univ i)
-      simp only
-      rw [influence_eq_sum_fourier]
-      exact Finset.sum_nonneg (fun S _ => by split_ifs <;> positivity)
+  · have hi_pos : 0 < influence i f := lt_of_le_of_ne (influence_nonneg i f) (Ne.symm hi)
+    have hle : influence i f ≤ totalInfluence f :=
+      Finset.single_le_sum (fun j _ => influence_nonneg j f) (Finset.mem_univ i)
     apply mul_nonneg
     · exact div_nonneg (le_of_lt hi_pos) (le_of_lt hI)
     · exact Real.log_nonneg ((one_le_div hi_pos).mpr hle)

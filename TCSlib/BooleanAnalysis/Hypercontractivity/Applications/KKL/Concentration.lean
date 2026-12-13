@@ -62,10 +62,6 @@ lemma fourier_omission_le {n : ℕ} (f : BooleanFunc n) (hf : isPmOne f)
     dsimp [a]
     field_simp [show 1 + ρ ≠ 0 by linarith [hρ.1]]
     ring
-  have hInf (i : Fin n) : 0 ≤ influence i f := by
-    unfold influence
-    exact ThresholdFunctions.expect_nonneg
-      (fun x => div_nonneg (sq_nonneg _) (by norm_num))
   calc
     _ ≤ ∑ i : Fin n, if i ∈ J then 0 else
         ∑ S : Finset (Fin n),
@@ -78,7 +74,7 @@ lemma fourier_omission_le {n : ℕ} (f : BooleanFunc n) (hf : isPmOne f)
       intro i _
       by_cases hi : i ∈ J
       · simp only [if_pos hi]
-        exact mul_nonneg (Real.rpow_nonneg hτ _) (hInf i)
+        exact mul_nonneg (Real.rpow_nonneg hτ _) (influence_nonneg i f)
       · simp only [if_neg hi]
         calc
           _ ≤ KKL.noisyInfluence ρ i f := by
@@ -95,11 +91,11 @@ lemma fourier_omission_le {n : ℕ} (f : BooleanFunc n) (hf : isPmOne f)
           _ ≤ influence i f ^ (2 / (1 + ρ)) :=
             stableInfluence_le f hf i ρ hρ
           _ = influence i f * influence i f ^ a := by
-            rw [hExp, Real.rpow_add_of_nonneg (hInf i) zero_le_one ha,
+            rw [hExp, Real.rpow_add_of_nonneg (influence_nonneg i f) zero_le_one ha,
               Real.rpow_one]
           _ ≤ influence i f * τ ^ a :=
             mul_le_mul_of_nonneg_left
-              (Real.rpow_le_rpow (hInf i) (houtside i hi) ha) (hInf i)
+              (Real.rpow_le_rpow (influence_nonneg i f) (houtside i hi) ha) (influence_nonneg i f)
           _ = τ ^ a * influence i f := mul_comm _ _
     _ = τ ^ a * totalInfluence f := by
       rw [← Finset.mul_sum]

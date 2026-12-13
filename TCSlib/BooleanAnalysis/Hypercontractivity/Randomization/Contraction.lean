@@ -66,11 +66,7 @@ theorem coordinate_noise_negative_contraction (q : ℝ) (hq : 2 ≤ q) :
   have hqpos : 0 < q := by linarith
   unfold FiniteProduct.norm
   refine Real.rpow_le_rpow ?_ ?_ (one_div_nonneg.mpr hqpos.le)
-  · unfold FiniteProduct.expect
-    exact Finset.sum_nonneg (fun x _ =>
-      mul_nonneg
-        (Finset.prod_nonneg (fun j _ => (P.weight_pos j (x j)).le))
-        (Real.rpow_nonneg (abs_nonneg _) q))
+  · exact P.expect_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) q
   · simpa only [coordinateNoise, FiniteProduct.laplacian, sub_sub_self,
       neg_mul, ← sub_eq_add_neg] using
       condExp_negative_moment_le P (Finset.univ.erase i) f q hqpos
@@ -120,8 +116,6 @@ private theorem coordinate_noise_positive_contraction {n : ℕ}
     P.norm q (coordinateNoise P i ρ f) ≤ P.norm q f :=
   (by
   classical
-  have hmass (x : P.Point) : 0 ≤ P.mass x :=
-    Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le
   have hpoint (x : P.Point) :
       |coordinateNoise P i ρ f x| ^ q ≤
         ρ * |f x| ^ q +
@@ -146,7 +140,7 @@ private theorem coordinate_noise_positive_contraction {n : ℕ}
         unfold FiniteProduct.expect
         apply Finset.sum_le_sum
         intro x _
-        exact mul_le_mul_of_nonneg_left (hpoint x) (hmass x)
+        exact mul_le_mul_of_nonneg_left (hpoint x) (P.mass_nonneg x)
       _ = ρ * P.expect (fun x => |f x| ^ q) +
           (1 - ρ) * P.expect
             (fun x => |P.condExp (Finset.univ.erase i) f x| ^ q) := by
@@ -164,9 +158,7 @@ private theorem coordinate_noise_positive_contraction {n : ℕ}
   unfold FiniteProduct.norm
   refine Real.rpow_le_rpow ?_ hmoment
     (one_div_nonneg.mpr (zero_le_one.trans hq))
-  unfold FiniteProduct.expect
-  exact Finset.sum_nonneg fun x _ =>
-    mul_nonneg (hmass x) (Real.rpow_nonneg (abs_nonneg _) _)
+  exact P.expect_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
 )
 
 /-- For every exponent `q > 1`, a positive rate depending only on `q` makes
@@ -214,7 +206,7 @@ private theorem coordinate_noise_negative_contraction_allq
     · intro n P i f
       unfold FiniteProduct.norm FiniteProduct.expect
       refine FiniteNorms.selfAdjoint_contraction P.mass
-        (fun x => Finset.prod_nonneg fun j _ => (P.weight_pos j (x j)).le)
+        P.mass_nonneg
         (coordinateNoise P i (-c)) ?_ q hq ?_ f
       · intro g h
         simpa only [FiniteProduct.expect, mul_assoc] using

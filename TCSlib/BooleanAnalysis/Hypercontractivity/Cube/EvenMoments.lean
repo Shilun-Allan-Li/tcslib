@@ -140,11 +140,9 @@ lemma qth_moment_decomp (q : ℕ) (f : BooleanFunc (n + 1)) :
     expect (fun x => f x ^ q) =
     expect (fun x' => ((avgLast f x' + diffLast f x') ^ q +
                        (avgLast f x' - diffLast f x') ^ q) / 2) := by
-  unfold expect; rw [uniformWeight_succ];
-  rw [show (∑ x : BoolCube (n + 1), f x ^ q) = ∑ x : BoolCube n, f (Fin.snoc x Bool.false) ^ q + ∑ x : BoolCube n, f (Fin.snoc x Bool.true) ^ q from ?_];
-  · unfold avgLast diffLast; norm_num [Finset.sum_add_distrib, Finset.mul_sum _ _ _, Finset.sum_div]; ring_nf;
-    norm_num [Finset.sum_add_distrib, Finset.mul_sum _ _ _, Finset.sum_mul]; ring_nf; rfl;
-  · exact sum_boolCube_succ fun x => f x ^ q
+  rw [expect_snoc_pair]
+  change expect (fun x => (restrictLast f false x ^ q + restrictLast f true x ^ q) / 2) = _
+  simp_rw [restrictLast_false_eq, restrictLast_true_eq]
 
 /-- The noise operator decomposes on (n+1)-cubes for q-th moments.
 **Source:** [OD14, Thm. 9.17 (even-moment proof)]. -/
@@ -152,18 +150,8 @@ lemma noise_qth_moment_decomp (q : ℕ) (ρ : ℝ) (f : BooleanFunc (n + 1)) :
     expect (fun x => (noiseOp ρ f x) ^ q) =
     expect (fun x' => ((noiseOp ρ (avgLast f) x' + ρ * noiseOp ρ (diffLast f) x') ^ q +
                        (noiseOp ρ (avgLast f) x' - ρ * noiseOp ρ (diffLast f) x') ^ q) / 2) := by
-  convert (qth_moment_decomp q (noiseOp ρ f)) using 3;
-  rw [show avgLast (noiseOp ρ f) = noiseOp ρ (avgLast f) from ?_,
-      show diffLast (noiseOp ρ f) = ρ • noiseOp ρ (diffLast f) from ?_]; ring_nf!;
-  · norm_num [Algebra.smul_def];
-  · ext x; exact (by
-    convert congr_arg (fun y => (y - (noiseOp ρ f (Fin.snoc x true))) / 2)
-      (noiseOp_snoc ρ f x false) using 1; norm_num; ring_nf!;
-    rw [show noiseOp ρ f (Fin.snoc x true) =
-      noiseOp ρ (avgLast f) x + boolToSign true * ρ * noiseOp ρ (diffLast f) x
-      from noiseOp_snoc ρ f x true]; norm_num; ring!;);
-  · funext x; simp [avgLast, noiseOp]; unfold restrictLast; ring_nf;
-    rw [noiseOp_snoc, noiseOp_snoc]; norm_num; ring!;
+  rw [expect_snoc_pair]
+  simp only [noiseOp_snoc, boolToSign_false, boolToSign_true, one_mul, neg_one_mul, neg_mul, ← sub_eq_add_neg]
 
 /-! ## The main (2, 2k)-Hypercontractivity Theorem -/
 
@@ -358,20 +346,15 @@ lemma innerProduct_eq_expect_sq (f : BooleanFunc n) :
 **Source:** [OD14, Prop. 9.19 (proof)]. -/
 lemma expect_sq_noiseOp_nonneg (ρ : ℝ) (f : BooleanFunc n) :
     0 ≤ BooleanAnalysis.expect (fun x => (noiseOp ρ f x) ^ 2) := by
-  unfold BooleanAnalysis.expect uniformWeight
-  apply mul_nonneg (pow_nonneg (by positivity) _)
-  apply Finset.sum_nonneg
-  intro x _; positivity
+  exact expect_sq_nonneg (noiseOp ρ f)
 
 /-- Shows that an absolute real-power moment is nonnegative.
 
 **Source:** [OD14, Prop. 9.19 (proof)]. -/
 lemma expect_rpow_abs_nonneg (p : ℝ) (f : BooleanFunc n) :
     0 ≤ BooleanAnalysis.expect (fun x => |f x| ^ p) := by
-  unfold BooleanAnalysis.expect uniformWeight
-  apply mul_nonneg (pow_nonneg (by positivity) _)
-  apply Finset.sum_nonneg
-  intro x _; positivity
+  rw [expect_eq_fintypeExpect]
+  exact Finset.expect_nonneg fun x _ => Real.rpow_nonneg (abs_nonneg (f x)) p
 
 /-- Composing noise operators multiplies their parameter
 **Source:** [OD14, Prop. 9.19 (proof)]. -/

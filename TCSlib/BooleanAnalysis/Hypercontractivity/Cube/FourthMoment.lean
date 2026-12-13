@@ -139,17 +139,15 @@ lemma fourth_moment_noise_decomp {n : ℕ} (ρ : ℝ) (f : BooleanFunc (n + 1)) 
     expect (fun x => (noiseOp ρ (avgLast f) x) ^ 4) +
     6 * ρ ^ 2 * expect (fun x => (noiseOp ρ (avgLast f) x) ^ 2 * (noiseOp ρ (diffLast f) x) ^ 2) +
     ρ ^ 4 * expect (fun x => (noiseOp ρ (diffLast f) x) ^ 4) := by
-  field_simp;
-  convert fourth_moment_decomp ( fun x => noiseOp ρ f x ) using 2;
-  · unfold avgLast diffLast; ring_nf;
-    unfold restrictLast; norm_num [ noiseOp_snoc ] ; ring_nf;
-    unfold avgLast diffLast; norm_num [ mul_assoc ] ;
-    unfold restrictLast; norm_num [ mul_assoc, mul_comm, mul_left_comm, Finset.mul_sum _ _ _ ] ; ring_nf;
-    unfold expect; norm_num [ mul_assoc, mul_comm, mul_left_comm, Finset.mul_sum _ _ _ ] ;
-  · unfold diffLast;
-    unfold restrictLast; norm_num [ noiseOp_snoc ] ; ring_nf;
-    unfold diffLast; norm_num [ expect ] ; ring_nf;
-    unfold restrictLast; norm_num [ mul_assoc, mul_comm, mul_left_comm, Finset.mul_sum _ _ _ ] ;
+  rw [expect_snoc_pair]
+  simp only [noiseOp_snoc, boolToSign_false, boolToSign_true, one_mul, neg_one_mul, neg_mul, ← sub_eq_add_neg]
+  simp_rw [fourth_pow_sum, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
+  have hfactor (x : BoolCube n) :
+      6 * noiseOp ρ (avgLast f) x ^ 2 * (ρ * noiseOp ρ (diffLast f) x) ^ 2 =
+        (6 * ρ ^ 2) * (noiseOp ρ (avgLast f) x ^ 2 * noiseOp ρ (diffLast f) x ^ 2) := by
+    ring
+  simp_rw [hfactor, mul_pow ρ, expect_eq_fintypeExpect, Finset.expect_add_distrib,
+    ← Finset.mul_expect]
 
 /-- Key algebraic inequality: under `ρ² ≤ 1/3`, the recurrence closes.
 **Source:** [OD14, Thm. 9.17 (proof), specialized to `q = 4`].
@@ -304,87 +302,35 @@ cancel the positive noisy norm.
 theorem hypercontractivity_4_div_3_2 {n : ℕ} (f : BooleanFunc n) :
     (expect (fun x => (noiseOp (1 / Real.sqrt 3) f x) ^ 2)) ^ (1/2 : ℝ)
     ≤ (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) := by
-
-  set ρ := 1 / Real.sqrt 3
+  let ρ : ℝ := 1 / Real.sqrt 3
   have hρ : ρ ^ 2 ≤ 1 / 3 := by
     dsimp [ρ]
-    rw [one_div, inv_pow, Real.sq_sqrt (by positivity)]
-    simp only [one_div, le_refl]
-
-  set E_2 := expect (fun x => (noiseOp ρ f x) ^ 2)
-  have hE2_nonneg : 0 ≤ E_2 := by
-    unfold E_2 expect uniformWeight
-    apply mul_nonneg (by positivity)
-    apply Finset.sum_nonneg
-    intro x _
-    positivity
-
-  by_cases h_zero : E_2 = 0
-  · rw [h_zero]
-    have h_zero_pow : (0 : ℝ) ^ (1 / 2 : ℝ) = 0 := by norm_num
-    rw [h_zero_pow]
-    -- The right side is a non-negative expectation
+    rw [div_pow, one_pow, Real.sq_sqrt (by positivity)]
+  let E := expect (fun x => (noiseOp ρ f x) ^ 2)
+  let L := (expect (fun x => |f x| ^ (4 / 3 : ℝ))) ^ (3 / 4 : ℝ)
+  have hE : 0 ≤ E := expect_sq_nonneg _
+  have hL : 0 ≤ L := by
     apply Real.rpow_nonneg
-    unfold expect uniformWeight
-    apply mul_nonneg (by positivity)
-    apply Finset.sum_nonneg
-    intro x _
-    positivity
-
-  have hE2_pos : 0 < E_2 := lt_of_le_of_ne hE2_nonneg (Ne.symm h_zero)
-  have h_inner_eq : innerProduct (noiseOp ρ f) (noiseOp ρ f) = E_2 := by
-    unfold innerProduct E_2 expect
-    simp_rw [sq]
-  have h_abs_four : expect (fun x => |noiseOp ρ (noiseOp ρ f) x| ^ 4) = expect (fun x => noiseOp ρ (noiseOp ρ f) x ^ 4) := by
-    apply congr_arg
-    ext x
-    calc |noiseOp ρ (noiseOp ρ f) x| ^ 4
-      _ = (|noiseOp ρ (noiseOp ρ f) x| ^ 2) ^ 2 := by ring
-      _ = (noiseOp ρ (noiseOp ρ f) x ^ 2) ^ 2 := by rw [sq_abs]
-      _ = noiseOp ρ (noiseOp ρ f) x ^ 4 := by ring
-  have hc_2_4 := hypercontractivity_2_4 ρ hρ (noiseOp ρ f)
-
-  have h_f_L43_nonneg : 0 ≤ expect (fun x => |f x| ^ (4 / 3 : ℝ)) := by
-    unfold expect uniformWeight
-    apply mul_nonneg (by positivity)
-    apply Finset.sum_nonneg
-    intro x _
-    positivity
-  have h_hc_lhs_nonneg : 0 ≤ expect (fun x => noiseOp ρ (noiseOp ρ f) x ^ 4) := by
-    unfold expect uniformWeight
-    apply mul_nonneg (by positivity)
-    apply Finset.sum_nonneg
-    intro x _
-    positivity
-
-  have main_bound : E_2 ≤ (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) * E_2 ^ (1/2 : ℝ) := by
-    calc
-      E_2 = innerProduct (noiseOp ρ f) (noiseOp ρ f) := h_inner_eq.symm
-      _ = innerProduct f (noiseOp ρ (noiseOp ρ f)) := by
-        rw [noiseOp_self_adjoint]
-      _ ≤ (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) * (expect (fun x => |noiseOp ρ (noiseOp ρ f) x| ^ 4)) ^ (1/4 : ℝ) := by
-        apply innerProduct_le_L43_L4
-      _ = (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) * (expect (fun x => noiseOp ρ (noiseOp ρ f) x ^ 4)) ^ (1/4 : ℝ) := by
-        rw [h_abs_four]
-      _ ≤ (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) * (E_2 ^ 2) ^ (1/4 : ℝ) := by
-        apply mul_le_mul_of_nonneg_left
-        · apply Real.rpow_le_rpow h_hc_lhs_nonneg hc_2_4 (by norm_num)
-        · exact Real.rpow_nonneg h_f_L43_nonneg (3 / 4 : ℝ)
-      _ = (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) * E_2 ^ (1/2 : ℝ) := by
-        congr 1
-        have h_nat_real : E_2 ^ (2 : ℕ) = E_2 ^ (2 : ℝ) := (Real.rpow_natCast E_2 2).symm
-        rw [h_nat_real]
-        rw [← Real.rpow_mul hE2_nonneg]
-        norm_num
-
-  have h_split : E_2 ^ (1 / 2 : ℝ) * E_2 ^ (1 / 2 : ℝ) = E_2 := by
-    rw [← Real.rpow_add hE2_pos]
-    norm_num
-  have main_bound_split : E_2 ^ (1 / 2 : ℝ) * E_2 ^ (1 / 2 : ℝ) ≤ (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) * E_2 ^ (1 / 2 : ℝ) := by
-    calc
-      E_2 ^ (1 / 2 : ℝ) * E_2 ^ (1 / 2 : ℝ) = E_2 := h_split
-      _ ≤ (expect (fun x => |f x| ^ (4/3 : ℝ))) ^ (3/4 : ℝ) * E_2 ^ (1 / 2 : ℝ) := main_bound
-  have hE2_half_pos : 0 < E_2 ^ (1 / 2 : ℝ) := Real.rpow_pos_of_pos hE2_pos (1 / 2 : ℝ)
-  exact le_of_mul_le_mul_right main_bound_split hE2_half_pos
+    rw [expect_eq_fintypeExpect]
+    exact Finset.expect_nonneg fun _ _ => by positivity
+  change E ^ (1 / 2 : ℝ) ≤ L
+  rw [← Real.sqrt_eq_rpow]
+  have hbound : E ≤ L * Real.sqrt E := calc
+    E = innerProduct (noiseOp ρ f) (noiseOp ρ f) := by simp [E, innerProduct, sq]
+    _ = innerProduct f (noiseOp ρ (noiseOp ρ f)) := by rw [noiseOp_self_adjoint]
+    _ ≤ L * (expect (fun x => noiseOp ρ (noiseOp ρ f) x ^ 4)) ^ (1 / 4 : ℝ) := by
+      have habs (x : ℝ) : |x| ^ (4 : ℕ) = x ^ 4 := by
+        rw [pow_abs, abs_of_nonneg (by positivity)]
+      simpa only [habs] using innerProduct_le_L43_L4 f (noiseOp ρ (noiseOp ρ f))
+    _ ≤ L * (E ^ 2) ^ (1 / 4 : ℝ) :=
+      mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow (expect_fourth_nonneg _) (hypercontractivity_2_4 ρ hρ _) (by norm_num)) hL
+    _ = L * Real.sqrt E := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hE]
+      norm_num
+  rcases hE.eq_or_lt with hzero | hpos
+  · simpa only [← hzero, Real.sqrt_zero] using hL
+  · apply (mul_le_mul_iff_of_pos_right (Real.sqrt_pos.2 hpos)).mp
+    simpa only [Real.mul_self_sqrt hE] using hbound
 
 end BooleanAnalysis.Hypercontractivity

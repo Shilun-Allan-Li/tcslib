@@ -466,6 +466,14 @@ theorem noise_operator_duality
       norm_num [ sq_abs ];
     · norm_num [ sq_abs ]
 
+/-- For Hölder conjugates, the square roots of the exponents minus one are reciprocal. -/
+lemma sqrt_sub_one_eq_reciprocal {p q : ℝ} (h : Real.HolderConjugate p q) :
+    Real.sqrt (p - 1) = 1 / Real.sqrt (q - 1) := by
+  have hsub : p - 1 = 1 / (q - 1) := by
+    apply (eq_div_iff h.symm.sub_one_ne_zero).2
+    linear_combination h.mul_eq_add
+  rw [hsub, Real.sqrt_div (by norm_num), Real.sqrt_one]
+
 /--
 **One-Bit (2, q)-Hypercontractivity Theorem**.
 For g : BoolCube 1 → ℝ and finite q ≥ 2:
@@ -479,66 +487,18 @@ with 1/√(q−1). Dualize the one-bit (p,2) estimate at this correlation.
 theorem one_bit_2q_hypercontractivity (q : ℝ) (hq2 : 2 ≤ q) (g : BooleanFunc 1) :
     (expect (fun x => |noiseOp (1 / Real.sqrt (q - 1)) g x| ^ q)) ^ (1 / q) ≤
     (expect (fun x => |g x| ^ (2 : ℝ))) ^ (1 / 2 : ℝ) := by
-  -- Define p as the Hölder conjugate of q
-  set p := q / (q - 1)
-  have hq_sub_one_pos : 0 < q - 1 := by linarith
-
-  -- Verify the bounds 1 ≤ p ≤ 2
-  have hp1 : 1 ≤ p := by
-    dsimp [p]
-    rw [le_div_iff₀ hq_sub_one_pos]
-    linarith
-
-  have hp2 : p ≤ 2 := by
-    dsimp [p]
-    rw [div_le_iff₀ hq_sub_one_pos]
-    linarith
-
-  -- Prove that p and q are Hölder conjugates
-  have hpq : Real.HolderConjugate p q := by
-    constructor
-    · dsimp [p]
-      have : q ≠ 0 := by linarith
-      have : q - 1 ≠ 0 := by linarith
-      field_simp
-      ring_nf
-    · dsimp [p]
-      rw [lt_div_iff₀ hq_sub_one_pos]
-      linarith
-    · linarith
-
-  -- Relate the noise parameter from p back to q
-  have h_sqrt : Real.sqrt (p - 1) = 1 / Real.sqrt (q - 1) := by
-    have h_sub : p - 1 = 1 / (q - 1) := by
-      dsimp [p]
-      have : q - 1 ≠ 0 := by linarith
-      field_simp
-      ring
-    rw [h_sub, Real.sqrt_div, Real.sqrt_one]
-    linarith
-
-  -- Show that the premise holds via the (p, 2) hypercontractivity theorem
-  have h_hyp : ∀ f : BooleanFunc 1,
-      (expect (fun x => |noiseOp (Real.sqrt (p - 1)) f x| ^ (2 : ℝ))) ^ (1 / 2 : ℝ) ≤
-      (expect (fun x => |f x| ^ p)) ^ (1 / p) := by
-    intro f
-    have h_p2_hyp := one_bit_p2_hypercontractivity p hp1 hp2
-      (Real.sqrt (p - 1))
-      (Real.sqrt_nonneg _)
-      (by rw [Real.sq_sqrt (by linarith)]) f
-
-    -- Helper lemma to convert |y|^(2:ℝ) to y^2
-    have h_pow : ∀ y : ℝ, |y| ^ (2 : ℝ) = y ^ 2 := by
-      intro y
-      rw [Real.rpow_two, sq_abs]
-
-    -- simp_rw dives into the `expect` binder and seamlessly rewrites the power
-    simp_rw [h_pow]
-    exact h_p2_hyp
-
-  -- Finally, apply the duality theorem and substitute the noise parameter
-  have h_dual := noise_operator_duality hpq hp1 h_hyp g
-  rwa [h_sqrt] at h_dual
+  let p := q / (q - 1)
+  have hq : 1 < q := by linarith
+  have hqp : Real.HolderConjugate q p :=
+    (Real.holderConjugate_iff_eq_conjExponent hq).2 rfl
+  have hp2 : p ≤ 2 := (div_le_iff₀ hqp.sub_one_pos).2 (by linarith)
+  have hρ : Real.sqrt (p - 1) ^ 2 ≤ p - 1 :=
+    (Real.sq_sqrt hqp.symm.sub_one_pos.le).le
+  rw [← sqrt_sub_one_eq_reciprocal hqp.symm]
+  apply noise_operator_duality hqp.symm hqp.symm.lt.le _ g
+  intro f
+  simpa only [Real.rpow_two, sq_abs] using
+    one_bit_p2_hypercontractivity p hqp.symm.lt.le hp2 _ (Real.sqrt_nonneg _) hρ f
 
 /-- For real `q ≥ 2` and arbitrary real `a` and `t`, the average of
 `|a + t|^q` and `|a - t|^q` is at most `(a² + (q - 1)t²)^(q/2)`.
