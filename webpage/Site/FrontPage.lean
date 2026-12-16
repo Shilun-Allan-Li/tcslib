@@ -6,19 +6,12 @@ open Site
 
 #doc (Page) "TCSlib" =>
 
-::::::htmlDiv (class := "hero")
+::::::htmlDiv (class := "home-hero")
 
-:::::htmlDiv (class := "hero-text")
+An open-source library of theoretical computer science definitions and proofs built with [Lean 4](https://lean-lang.org)
+and [Mathlib](https://leanprover-community.github.io/mathlib4_docs/).
 
-TCSlib
-
-A Lean 4 Formalization of
-
-Theoretical Computer Science
-
-TCSlib is an open-source library formalizing results across theoretical
-computer science using [Lean 4](https://lean-lang.org) and
-[Mathlib](https://leanprover-community.github.io/mathlib4_docs/).
+:::::htmlDiv (class := "hero-actions")
 
 ::::html a (class := "hero-btn primary") (href := "/tcslib/theorems/")
 :::html img (src := "/tcslib/static/arrow.svg") (alt := "") (width := "20") (height := "20")
@@ -34,285 +27,150 @@ Read the blueprint
 
 ::::::
 
-::::::html div (class := "pillars") (id := "research-highlights")
+# Formalization highlights
 
-*Recent Highlights*
+::::::html div (class := "research-layout") (id := "research-highlights")
 
-::::htmlDiv (class := "pillar")
+:::::htmlDiv (class := "research-feature")
 
-*Boolean and Gaussian Analysis*
+December 2026
 
-A full formalization of Majority Is Stablest and the Boolean-to-Gaussian invariance
-principle.
+*Boolean and Gaussian analysis*
 
-December 2026 · [Gaussian applications](/tcslib/blueprint/chapter-gaussian-applications.html) · [The invariance principle](/tcslib/blueprint/chapter-invariance.html)
+Majority Is Stablest bounds the noise stability of low-influence
+functions by comparison with Gaussian halfspaces. The invariance
+principle compares the distributions of low-degree functions on the
+Boolean cube and in Gaussian space.
 
-::::
+::::htmlDiv (class := "feature-links")
 
-::::htmlDiv (class := "pillar")
+[Gaussian applications](/tcslib/blueprint/chapter-gaussian-applications.html)
 
-*Max-Cut Approximation*
-
-The Goemans–Williamson analysis formalizes Gaussian hyperplane rounding and
-its expected-cut guarantee in terms of the semidefinite relaxation.
-
-December 2026 · [Rounding guarantees in Lean](https://github.com/Shilun-Allan-Li/tcslib/blob/main/TCSlib/BooleanAnalysis/GaussianSpace/MaxCut/Guarantees.lean)
+[The invariance principle](/tcslib/blueprint/chapter-invariance.html)
 
 ::::
 
-::::htmlDiv (class := "pillar")
+:::::
 
-*Arora–Barak Formalization*
+:::::htmlDiv (class := "research-notes")
 
-The development includes the deterministic time hierarchy theorem,
-PSPACE-completeness of TQBF, and the Immerman–Szelepcsényi theorem
-(NL = coNL).
+::::htmlDiv (class := "research-note")
 
-November 2026 · [Chapter status and open obligations](https://github.com/Shilun-Allan-Li/tcslib/blob/main/TCSlib/Complexity/README.md#chapters-34-what-is-proved)
+December 2026
 
-::::
+*Max-Cut approximation*
 
-::::::
+Goemans–Williamson Gaussian rounding and its expected-cut guarantee
+from the semidefinite relaxation.
 
-
-::::::html div (class := "pillars") (id := "autoformalization-dataset")
-
-*Mathematics Dataset and Autoformalization Pipeline*
-
-::::htmlDiv (class := "pillar")
-
-*Paired Informal and Formal Mathematics*
-
-Our dataset brings together TCSlib and attributed external material, pairing
-informal statements and proof accounts with extracted Lean statements,
-flattened proofs, dependency information, and source provenance.
-It is designed to support training and evaluation for autoformalization.
+[Rounding guarantees in Lean](https://github.com/Shilun-Allan-Li/tcslib/blob/main/TCSlib/BooleanAnalysis/GaussianSpace/MaxCut/Guarantees.lean)
 
 ::::
 
-::::htmlDiv (class := "pillar")
+::::htmlDiv (class := "research-note")
 
-*From Sources to Dataset*
+November 2026
 
-An incremental pipeline ingests references, matches citations, maintains
-blueprints, and generates statement prose and proof accounts where sources
-are unmatched. Cached stages support resuming work as the library grows.
+*Arora–Barak formalization*
 
-[Follow the pipeline guide](https://github.com/Shilun-Allan-Li/tcslib/blob/main/dataset/INSTRUCTIONS.md).
+The deterministic time hierarchy, TQBF PSPACE-completeness, and NL = coNL.
 
-::::
+[Chapter status and open obligations](https://github.com/Shilun-Allan-Li/tcslib/blob/main/TCSlib/Complexity/README.md#chapters-34-what-is-proved)
 
-::::htmlDiv (class := "pillar")
-
-*Provenance and Validation*
-
-Published gzip shards and a manifest make the dataset accessible with
-checksums and project provenance. Structural checks and optional sampled
-Lean checks track quality; the proof-completeness flag records the absence
-of placeholders in extracted text and is separate from kernel validation.
-
-[Explore the dataset](/tcslib/dataset/) · [Read the schema](https://github.com/Shilun-Allan-Li/tcslib/blob/main/dataset/README.md)
-
-::::
-
-::::::
-
-::::::html div (class := "pillars") (id := "formalization-tools")
-
-*Tools for Lean Formalization*
-
-::::htmlDiv (class := "pillar")
-
-*Have-to-Lemma*
-
-Extract local proof steps into reusable lemmas and clean up unnecessary
-intermediate facts. The tool uses Lean’s elaborated proof information and
-rechecks each rewrite before writing changes.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Proofmatch*
-
-Match reference statements and proofs from PDFs or validated Markdown to
-Lean declarations. Proofmatch supports source extraction, search, and comparison
-to help maintain auditable links between informal mathematics and formal proofs.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Blueprints and Dependency Tools*
-
-Scripts extract declaration dependencies, generate and validate blueprint
-entries, and check style and attribution, keeping the informal exposition
-connected to the evolving library.
-
-::::
-
-::::::
-
-::::::html div (class := "pillars") (id := "boolean-analysis")
-
-*Boolean Function Analysis*
-
-::::htmlDiv (class := "pillar")
-
-*Fourier Analysis on the Hypercube*
-
-Foundations of Boolean function analysis on the Boolean cube,
-including the Fourier expansion, Parseval's identity, and spectral norms.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Hypercontractivity Beyond the Cube*
-
-General forward and reverse noise inequalities,
-finite-product hypercontractivity, tensorization, and random-variable moment bounds.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Structure and Applications*
-
-Hypercontractive methods connect small-set expansion, low-degree concentration
-and anticoncentration, influences, and KKL. The library also includes
-Arrow’s impossibility theorem via Boolean function analysis.
-
-[Explore the development](https://github.com/Shilun-Allan-Li/tcslib/tree/main/TCSlib/BooleanAnalysis/Hypercontractivity).
-
-::::
-
-::::::
-
-::::::html div (class := "pillars") (id := "complexity-theory")
-
-*Complexity Theory*
-
-::::htmlDiv (class := "pillar")
-
-*Models of Computation*
-
-An ongoing formalization of Arora and Barak’s textbook, built on reusable
-Turing-machine constructions, circuits, formulas, and simulations.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Complexity Classes and Reductions*
-
-Developments cover P, NP, and PSPACE, with work on Cook–Levin,
-reductions, diagonalization, and space complexity.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*An Active Formalization*
-
-Work continues across oracle computation, randomized complexity, circuit
-complexity, and expanders, with both completed proofs and open obligations.
-
-[Read the progress notes](https://github.com/Shilun-Allan-Li/tcslib/blob/main/TCSlib/Complexity/README.md).
-
-::::
-
-::::::
-
-::::::html div (class := "pillars") (id := "cryptography")
-
-*Cryptography*
-
-::::htmlDiv (class := "pillar")
-
-*Secret Sharing*
-
-Shamir’s threshold scheme, reconstruction, and perfect privacy,
-with reusable foundations for access structures and shared secrets.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Identification and Public-Key Cryptography*
-
-Our cryptography work includes RSA and the Schnorr identification protocol,
-with completeness, witness extraction, and honest-verifier zero-knowledge results.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Secure Multiparty Computation*
-
-Ongoing work on arithmetic circuits and the BGW protocol over Shamir sharings
-connects secret sharing to secure distributed computation.
-
-[Explore cryptography](https://github.com/Shilun-Allan-Li/tcslib/tree/main/TCSlib/Cryptography).
-
-::::
-
-::::::
-
-::::::html div (class := "pillars") (id := "coding-theory")
-
-*Error-Correcting Codes*
-
-::::htmlDiv (class := "pillar")
-
-*Classical Bounds*
-
-The Singleton, Hamming, Gilbert–Varshamov, and Johnson bounds
-on the parameters of error-correcting codes over arbitrary alphabets.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Linear Codes*
-
-Formal treatment of linear codes: generator and parity-check matrices,
-dual codes, and the MacWilliams identity.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Quantum Codes*
-
-Quantum Singleton and Quantum Hamming bounds,
-formalizing the fundamental limits of quantum error correction.
-
-[Read the coding theory blueprint](/tcslib/blueprint/chapter-code-bounds.html).
-
-::::
-
-::::::
-
-::::::html div (id := "get-started") (class := "get-started")
-
-*Get Started*
-
-TCSlib uses Lean 4 and Mathlib. Install Lean via
-[lean-lang.org/install](https://lean-lang.org/install/), then:
-
-:::::htmlDiv (class := "cta-buttons")
-
-::::html a (class := "cta-btn primary") (href := "https://github.com/Shilun-Allan-Li/tcslib")
-:::html img (src := "/tcslib/static/arrow.svg") (alt := "") (width := "20") (height := "20")
-:::
-Clone on GitHub
-::::
-
-::::html a (class := "cta-btn secondary") (href := "https://lean-lang.org/install/")
-Install Lean
 ::::
 
 :::::
 
 ::::::
+
+# Explore the library
+
+::::html div (class := "subject-row") (id := "boolean-analysis")
+
+*Boolean function analysis*
+
+Fourier analysis, hypercontractivity, influences, and noise stability.
+
+[Explore Boolean analysis](https://github.com/Shilun-Allan-Li/tcslib/tree/main/TCSlib/BooleanAnalysis)
+
+::::
+
+::::html div (class := "subject-row") (id := "complexity-theory")
+
+*Complexity theory*
+
+Machine models, complexity classes, reductions, and hierarchy theorems.
+
+[Explore complexity](https://github.com/Shilun-Allan-Li/tcslib/tree/main/TCSlib/Complexity)
+
+::::
+
+::::html div (class := "subject-row") (id := "cryptography")
+
+*Cryptography*
+
+Shamir secret sharing, RSA, Schnorr identification, and ongoing work on
+secure multiparty computation.
+
+[Explore cryptography](https://github.com/Shilun-Allan-Li/tcslib/tree/main/TCSlib/Cryptography)
+
+::::
+
+::::html div (class := "subject-row") (id := "coding-theory")
+
+*Error-correcting codes*
+
+Classical bounds, linear codes and the MacWilliams identity, and quantum bounds.
+
+[Coding theory blueprint](/tcslib/blueprint/chapter-code-bounds.html)
+
+::::
+
+::::html div (class := "subject-row") (id := "information-theory")
+
+*Information theory and hashing*
+
+Finite distributions, statistical distance, and universal hashing.
+
+[Universal hashing chapter](/tcslib/blueprint/chapter-hashing.html)
+
+::::
+
+# Autoformalization dataset
+
+::::html div (class := "dataset-summary") (id := "autoformalization-dataset")
+
+Informal statements and proof accounts paired with Lean statements, proofs,
+dependencies, and source provenance from TCSlib and attributed external projects.
+
+:::htmlDiv (class := "feature-links")
+
+[Explore the dataset](/tcslib/dataset/)
+
+[Read the pipeline guide](https://github.com/Shilun-Allan-Li/tcslib/blob/main/dataset/INSTRUCTIONS.md)
+
+:::
+
+::::
+
+# Formalization tools
+
+::::html div (class := "tool-list") (id := "formalization-tools")
+
+[Have-to-Lemma](https://github.com/Shilun-Allan-Li/tcslib/blob/main/scripts/haves.py) extracts reusable lemmas and rechecks each rewrite in Lean.
+
+[Proofmatch](https://github.com/Shilun-Allan-Li/tcslib/tree/main/proofmatch) matches informal statements and proofs to Lean declarations.
+
+[Blueprint scripts](https://github.com/Shilun-Allan-Li/tcslib/tree/main/scripts) extract dependencies and validate blueprint entries.
+
+::::
+
+# Get started
+
+::::html div (class := "feature-links") (id := "get-started")
+
+[Clone on GitHub](https://github.com/Shilun-Allan-Li/tcslib)
+
+[Install Lean](https://lean-lang.org/install/)
+
+::::
