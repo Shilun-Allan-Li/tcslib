@@ -117,6 +117,42 @@ of placeholders in extracted text and is separate from kernel validation.
 
 ::::::
 
+::::::html div (class := "pillars") (id := "formalization-tools")
+
+*Tools for Lean Formalization*
+
+::::htmlDiv (class := "pillar")
+
+*Have-to-Lemma*
+
+Extract local proof steps into reusable lemmas and clean up unnecessary
+intermediate facts. The tool uses Lean’s elaborated proof information and
+rechecks each rewrite before writing changes.
+
+::::
+
+::::htmlDiv (class := "pillar")
+
+*Proofmatch*
+
+Match reference statements and proofs from PDFs or validated Markdown to
+Lean declarations. Proofmatch supports source extraction, search, and comparison
+to help maintain auditable links between informal mathematics and formal proofs.
+
+::::
+
+::::htmlDiv (class := "pillar")
+
+*Blueprints and Dependency Tools*
+
+Scripts extract declaration dependencies, generate and validate blueprint
+entries, and check style and attribution, keeping the informal exposition
+connected to the evolving library.
+
+::::
+
+::::::
+
 ::::::html div (class := "pillars") (id := "boolean-analysis")
 
 *Boolean Function Analysis*
@@ -253,42 +289,6 @@ Quantum Singleton and Quantum Hamming bounds,
 formalizing the fundamental limits of quantum error correction.
 
 [Read the coding theory blueprint](/tcslib/blueprint/chapter-code-bounds.html).
-
-::::
-
-::::::
-
-::::::html div (class := "pillars") (id := "formalization-tools")
-
-*Tools for Lean Formalization*
-
-::::htmlDiv (class := "pillar")
-
-*Have-to-Lemma*
-
-Extract local proof steps into reusable lemmas and clean up unnecessary
-intermediate facts. The tool uses Lean’s elaborated proof information and
-rechecks each rewrite before writing changes.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Proofmatch*
-
-Match reference statements and proofs from PDFs or validated Markdown to
-Lean declarations. Proofmatch supports source extraction, search, and comparison
-to help maintain auditable links between informal mathematics and formal proofs.
-
-::::
-
-::::htmlDiv (class := "pillar")
-
-*Blueprints and Dependency Tools*
-
-Scripts extract declaration dependencies, generate and validate blueprint
-entries, and check style and attribution, keeping the informal exposition
-connected to the evolving library.
 
 ::::
 
