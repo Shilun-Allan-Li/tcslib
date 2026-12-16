@@ -155,3 +155,17 @@ width). -/
 clause width). -/
 @[simp] theorem CNF.width_mk {n : ℕ} (cs : List (Clause n)) :
     (CNF.mk cs).width = Depth2.width cs := rfl
+
+/-- A positive literal reads the corresponding input bit. [OD14, Def. 4.1] -/
+theorem Literal.eval_positive {n : ℕ} (i : Fin n) (x : Fin n → Bool) :
+    Literal.eval ⟨i, false⟩ x = x i := rfl
+
+/-- A depth-two shape has width at most a bound precisely when each inner
+list has length at most that bound. [OD14, Def. 4.3] -/
+theorem Depth2.width_le_iff {n w : ℕ} (F : Depth2 n) :
+    Depth2.width F ≤ w ↔ ∀ t ∈ F, t.length ≤ w := by
+  induction F with
+  | nil => simp [Depth2.width]
+  | cons t F ih =>
+    rw [show Depth2.width (t :: F) = max t.length (Depth2.width F) by rfl, Nat.max_le, ih]
+    simp

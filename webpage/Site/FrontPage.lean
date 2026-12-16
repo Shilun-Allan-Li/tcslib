@@ -36,7 +36,7 @@ Get Started
 
 ::::::html div (class := "pillars") (id := "formalization-tools")
 
-*Scripts and Tools for Lean Formalization*
+*Tools for Lean Formalization*
 
 ::::htmlDiv (class := "pillar")
 
@@ -45,8 +45,6 @@ Get Started
 Extract local proof steps into reusable lemmas and clean up unnecessary
 intermediate facts. The tool uses Lean’s elaborated proof information and
 rechecks each rewrite before writing changes.
-
-[Use the have-to-lemma tool](https://github.com/Shilun-Allan-Li/tcslib/blob/main/scripts/haves.py).
 
 ::::
 
@@ -58,8 +56,6 @@ Match reference statements and proofs from PDFs or validated Markdown to
 Lean declarations. Proofmatch supports source extraction, search, and comparison
 to help maintain auditable links between informal mathematics and formal proofs.
 
-[Explore Proofmatch](https://github.com/Shilun-Allan-Li/tcslib/tree/main/proofmatch).
-
 ::::
 
 ::::htmlDiv (class := "pillar")
@@ -69,8 +65,6 @@ to help maintain auditable links between informal mathematics and formal proofs.
 Scripts extract declaration dependencies, generate and validate blueprint
 entries, and check style and attribution, keeping the informal exposition
 connected to the evolving library.
-
-[Browse the scripts](https://github.com/Shilun-Allan-Li/tcslib/tree/main/scripts).
 
 ::::
 
@@ -84,7 +78,7 @@ connected to the evolving library.
 
 *Paired Informal and Formal Mathematics*
 
-Our dataset brings together TCSlib and attributed FABL material, pairing
+Our dataset brings together TCSlib and attributed external material, pairing
 informal statements and proof accounts with extracted Lean statements,
 flattened proofs, dependency information, and source provenance.
 It is designed to support training and evaluation for autoformalization.

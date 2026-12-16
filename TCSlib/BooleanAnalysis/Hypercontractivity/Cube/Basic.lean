@@ -143,6 +143,12 @@ lemma has_degree_at_most_sub_const {n k : ℕ} (f : BooleanFunc n)
 noncomputable def cubeIndicator {n : ℕ} (A : BoolCube n → Prop) : BooleanFunc n :=
   Set.indicator {x | A x} (fun _ => 1)
 
+
+/-- The event indicator is one on the event and zero elsewhere. [OD14, §9.1] -/
+lemma cubeIndicator_apply {n : ℕ} (A : BoolCube n → Prop) (x : BoolCube n) :
+    cubeIndicator A x = if A x then 1 else 0 := by
+  by_cases hx : A x <;> simp [cubeIndicator, hx]
+
 /-- Uniform event probability is the expectation of its indicator. [OD14, §9.1] -/
 noncomputable def cubeProbability {n : ℕ} (A : BoolCube n → Prop) : ℝ :=
   expect (cubeIndicator A)

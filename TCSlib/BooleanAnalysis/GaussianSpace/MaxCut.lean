@@ -5,7 +5,17 @@ Authors: Owen McGinty
 -/
 
 import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.SDP
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.PowerBound
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.Balance
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.PowerScore
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.IntegerBalance
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.BalanceMachine
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.Solver
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.Input
 import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.GaussianRounding
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.GaussianSampler
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.FiniteRounding
+import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.IntegerRounding
 import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.Angles
 import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.Guarantees
 import TCSlib.BooleanAnalysis.GaussianSpace.MaxCut.FiveCycle
@@ -19,7 +29,7 @@ set_option autoImplicit false
 
 ## Main definitions
 
-All definitions are in `MaxCutDefinitions`, reusing the existing weighted graph model.
+The graph and SDP definitions are in `MaxCutDefinitions`, reusing the existing weighted graph model.
 
 ## Main results
 
@@ -31,7 +41,17 @@ suppresses the additive tolerance for numerical SDP solving.
 ## Contents
 
 * `MaxCut.SDP`: SDP attainment, feasible objective bounds, and the Max-Cut relaxation bound.
+* `MaxCut.PowerBound`: Spectral estimates and progress under diagonal balancing.
+* `MaxCut.Balance`: The diagonal update invariant and iteration bound.
+* `MaxCut.PowerScore`: SDP error control for integer approximations of a balanced matrix power.
+* `MaxCut.IntegerBalance`: Exact integer transfer tests, step counts, and solver correctness.
+* `MaxCut.BalanceMachine`: Polynomial-time diagonal balancing with bounded matrix entries.
+* `MaxCut.Solver`: Polynomial-time computation of approximate SDP rows.
+* `MaxCut.Input`: Conversion from encoded edges to integer SDP rows.
 * `MaxCut.GaussianRounding`: The normalized-angle disagreement probability and exact expected cut formula.
+* `MaxCut.GaussianSampler`: Rational lookup tables coupled to standard Gaussian samples.
+* `MaxCut.FiniteRounding`: Integer directions using a fixed number of random bits per coordinate.
+* `MaxCut.IntegerRounding`: Polynomial-time evaluation of the integer rounding rule.
 * `MaxCut.Angles`: The unique minimizing angle, its location, and the attained approximation ratio.
 * `MaxCut.Guarantees`: The multiplicative approximation ratio and sharp threshold guarantee.
 * `MaxCut.FiveCycle`: The exact cut and SDP optima and almost-sure optimal pentagram rounding.

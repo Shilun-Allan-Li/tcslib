@@ -314,7 +314,7 @@ This gives the inequality needed for general finite coordinate laws.
 **Proof sketch.** The first absolute moment and second moment of each
 Boolean residual equal its conditional variance. Interpolate pointwise
 between the first and second powers, then average. -/
-private theorem product_laplacian_abs_moment_le_influence
+theorem product_laplacian_abs_moment_le_influence
     {n : ℕ} (P : FiniteProduct.{u} n)
     (f : P.Point → ℝ) (hf : P.IsBoolean f) (i : Fin n)
     (p : ℝ) (hp1 : 1 ≤ p) (hp2 : p ≤ 2) :

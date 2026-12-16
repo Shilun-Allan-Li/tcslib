@@ -12,6 +12,9 @@ import TCSlib.Complexity.ClassP.BinaryArith.ModPow
 import TCSlib.Complexity.ClassP.BinaryArith.Jacobi
 import TCSlib.Complexity.ClassP.BinaryArith.Words
 import TCSlib.Complexity.ClassP.BinaryArith.Loops
+import TCSlib.Complexity.ClassP.BinaryArith.On
+import TCSlib.Complexity.ClassP.BinaryArith.Signed
+import TCSlib.Complexity.ClassP.BinaryArith.Matrix
 import TCSlib.Complexity.ClassP.BinaryArith.PrimeFind
 import TCSlib.Complexity.ClassP.BinaryArith.DetModMath
 import TCSlib.Complexity.ClassP.BinaryArith.DetMod
@@ -25,6 +28,9 @@ functions: infrastructure for [AB09 §7.2], plus [AB09, Exercise 7.3] and [AB09,
 ## Contents
 
 * `Iterate` — iterating a polynomial-time step polynomially often is polynomial-time.
+* `On` — binary arithmetic, tabulation and bounded counted loops on encoded families.
+* `Signed` — signed arithmetic, finite sums, and maximizing indices.
+* `Matrix` — signed integer matrices, products, traces, and powers.
 * `Basic` — normalization, last bit, zero-padded bit pairs and finite-state scans.
 * `AddSub` — comparison (`<`, `≤`, `=`, also as languages in `P`), addition, subtraction.
 * `Mul` — multiplication; word reversal.

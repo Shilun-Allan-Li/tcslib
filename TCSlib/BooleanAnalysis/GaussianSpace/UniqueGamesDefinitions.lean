@@ -33,6 +33,7 @@ including binary input encoding and genuine polynomial-time reductions.
 The codec is reused as a transport for natural-number rows; no new recursive
 parser or machine interpreter is introduced. Repeated constraints represent
 parallel edges. Malformed encodings and empty instances satisfy neither promise.
+Note that the proof of the conjecture is not formalized in these files.
 
 ## References
 

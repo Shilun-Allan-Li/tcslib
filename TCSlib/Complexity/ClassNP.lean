@@ -9,6 +9,7 @@ import TCSlib.Complexity.ClassNP.Transducer
 import TCSlib.Complexity.ClassNP.CleanCall
 import TCSlib.Complexity.ClassNP.CounterProgPolyTime
 import TCSlib.Complexity.ClassNP.PolyTimePrefix
+import TCSlib.Complexity.ClassNP.PolyTimeOn
 import TCSlib.Complexity.ClassNP.NP
 import TCSlib.Complexity.ClassNP.CoNP
 import TCSlib.Complexity.ClassNP.PClosure
@@ -46,6 +47,7 @@ The classes and reduction notions of [AB09, ch. 2] (see
   polynomial-time functions.
 * `PolyTimePrefix` — take or drop a prefix of a pair's second component at the
   length of its first component, in polynomial time.
+* `PolyTimeOn` — polynomial-time computations on encoded input families.
 * `NP` — the class `NP` via polynomial-time verifiers [AB09, Definition 2.1]
   and the bounded-length certificate variant [AB09, Exercise 2.1].
 * `CoNP` — the class `coNP`, its ∀-certificate characterization

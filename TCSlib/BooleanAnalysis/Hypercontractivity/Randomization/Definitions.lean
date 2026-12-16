@@ -81,4 +81,25 @@ noncomputable def notableFamily {n : ℕ} (J : Finset (Fin n)) (k : ℝ) :
     Finset (Finset (Fin n)) :=
   J.powerset.filter (fun S => (S.card : ℝ) ≤ k)
 
+
+/-- A coordinate is notable exactly when its local spectral mass reaches the threshold.
+[OD14, proof of Thm. 10.47] -/
+theorem mem_notableCoordinates_iff (P : FiniteProduct.{u} n) (f : P.Point → ℝ)
+    (τ : ℝ) (x : P.Point) (i : Fin n) :
+    i ∈ notableCoordinates P f τ x ↔
+      τ ≤ ∑ S : Finset (Fin n), if i ∈ S then P.component S f x ^ 2 else 0 := by
+  simp [notableCoordinates, localSpectralInfluence]
+
+
+/-- The randomized norm averages the absolute moment over inputs and signs.
+[OD14, §10.5] -/
+theorem randomizationNorm_eq_rpow (P : FiniteProduct.{u} n) (q : ℝ) (f : P.Point → ℝ) :
+    randomizationNorm P q f =
+      (P.expect (fun x => expect (fun r => |randomization P f r x| ^ q))) ^ (1 / q) := rfl
+
+/-- The retained family consists of subsets meeting the degree cutoff.
+[OD14, Thm. 10.47] -/
+theorem notableFamily_eq (J : Finset (Fin n)) (k : ℝ) :
+    notableFamily J k = J.powerset.filter (fun S => (S.card : ℝ) ≤ k) := rfl
+
 end BooleanAnalysis.Hypercontractivity

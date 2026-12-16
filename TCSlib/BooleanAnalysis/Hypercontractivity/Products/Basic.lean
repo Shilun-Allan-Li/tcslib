@@ -525,5 +525,93 @@ theorem exists_boolean_rounding (P : FiniteProduct.{u} n)
     exact mul_le_mul_of_nonneg_left (hpoint x) (P.mass_nonneg x)
 )
 
+
+/-- Expectation respects pointwise comparisons on a finite product. -/
+theorem expect_mono {f g : P.Point → ℝ} (h : ∀ x, f x ≤ g x) : P.expect f ≤ P.expect g :=
+  Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (h x) (P.mass_nonneg x)
+
+/-- Expectation distributes over pointwise addition. -/
+theorem expect_add (f g : P.Point → ℝ) :
+    P.expect (fun x => f x + g x) = P.expect f + P.expect g := by
+  simp only [expect, mul_add, Finset.sum_add_distrib]
+
+/-- Influence pairs the function with the difference produced by resampling one
+coordinate. [OD14, §8.3]
+
+**Proof sketch.** Self-adjointness and idempotence of conditional expectation
+identify its squared norm with its inner product against the original function.
+Expand the remaining difference inside the resampling average. -/
+theorem influence_eq_resampling (i : Fin n) (f : P.Point → ℝ) :
+    P.influence i f = P.expect fun x => P.expect fun y =>
+      f x * (f x - f (fun j => if j ∈ Finset.univ.erase i then x j else y j)) := by
+  let S := Finset.univ.erase i
+  have hproj := P.condExp_selfAdjoint S f (P.condExp S f)
+  simp only [condExp_comp, Finset.inter_self] at hproj
+  calc
+    _ = P.expect (fun x => f x * (f x - P.condExp S f x)) +
+        (P.expect (fun x => P.condExp S f x * P.condExp S f x) -
+         P.expect (fun x => f x * P.condExp S f x)) := by
+      simp only [influence, laplacian, expect, ← Finset.sum_sub_distrib,
+        ← Finset.sum_add_distrib, S]
+      exact Finset.sum_congr rfl fun x _ => by ring
+    _ = _ := by
+      rw [← hproj, sub_self, add_zero]
+      congr 1
+      funext x
+      rw [expect_const_mul]
+      congr 1
+      simp only [condExp, expect, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul,
+        mass_sum, one_mul, S]
+
+/-- Total influence sums the coordinate influences. [OD14, §8.3] -/
+theorem totalInfluence_eq_sum (f : P.Point → ℝ) :
+    P.totalInfluence f = ∑ i, P.influence i f := rfl
+
+
+/-- Product expectation is the finite sum with product weights. [OD14, §8.1] -/
+theorem expect_eq_sum (f : P.Point → ℝ) :
+    P.expect f = ∑ x, (∏ i, P.weight i (x i)) * f x := rfl
+
+/-- Variance is the mean squared deviation. [OD14, §8.3] -/
+theorem variance_eq_expect (f : P.Point → ℝ) :
+    P.variance f = P.expect (fun x => (f x - P.expect f) ^ 2) := rfl
+
+
+/-- A component is the alternating sum of conditional expectations over subsets.
+[OD14, §8.3] -/
+theorem component_eq_sum (S : Finset (Fin n)) (f : P.Point → ℝ) (x : P.Point) :
+    P.component S f x =
+      ∑ T ∈ S.powerset, (-1 : ℝ) ^ (S.card - T.card) * P.condExp T f x := rfl
+
+/-- The constant component is the expectation. [OD14, §8.3] -/
+theorem component_empty (f : P.Point → ℝ) (x : P.Point) :
+    P.component ∅ f x = P.expect f := by simp [component, condExp]
+
+/-- Orthogonal components preserve subtraction. [OD14, §8.3] -/
+theorem component_sub (S : Finset (Fin n)) (f g : P.Point → ℝ) (x : P.Point) :
+    P.component S (fun y => f y - g y) x = P.component S f x - P.component S g x := by
+  simp only [component, condExp, expect, mul_sub, Finset.sum_sub_distrib]
+
+/-- Conditional expectation on the empty set is the mean. [OD14, §8.3] -/
+theorem condExp_empty (f : P.Point → ℝ) (x : P.Point) :
+    P.condExp ∅ f x = P.expect f := by simp [condExp]
+
+/-- The product norm is the corresponding root of the absolute moment. [OD14, §10.3] -/
+theorem norm_eq_rpow (q : ℝ) (f : P.Point → ℝ) :
+    P.norm q f = (P.expect (fun x => |f x| ^ q)) ^ (1 / q) := rfl
+
+
+/-- Conditioning fixes the selected coordinates and averages over the others.
+[OD14, §8.3] -/
+theorem condExp_apply (S : Finset (Fin n)) (f : P.Point → ℝ) (x : P.Point) :
+    P.condExp S f x = P.expect (fun y => f (fun i => if i ∈ S then x i else y i)) := rfl
+
+/-- The event probability is the expectation of its zero-one indicator.
+[OD14, §8.1] -/
+theorem prob_eq_expect (A : P.Point → Prop) :
+    P.prob A = P.expect (fun x => if A x then 1 else 0) := by
+  rw [prob]
+  congr 1
+
 end FiniteProduct
 end BooleanAnalysis.Hypercontractivity
