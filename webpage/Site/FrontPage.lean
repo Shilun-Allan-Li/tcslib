@@ -20,55 +20,60 @@ TCSlib is an open-source library formalizing results across theoretical
 computer science using [Lean 4](https://lean-lang.org) and
 [Mathlib](https://leanprover-community.github.io/mathlib4_docs/).
 
-::::html a (class := "hero-btn primary") (href := "https://github.com/Shilun-Allan-Li/tcslib")
+::::html a (class := "hero-btn primary") (href := "/tcslib/theorems/")
 :::html img (src := "/tcslib/static/arrow.svg") (alt := "") (width := "20") (height := "20")
 :::
-View on GitHub
+Browse theorems
 ::::
 
-::::html a (class := "hero-btn secondary") (href := "#get-started")
-Get Started
+::::html a (class := "hero-btn secondary") (href := "/tcslib/blueprint/")
+Read the blueprint
 ::::
 
 :::::
 
 ::::::
 
-::::::html div (class := "pillars") (id := "formalization-tools")
+::::::html div (class := "pillars") (id := "research-highlights")
 
-*Tools for Lean Formalization*
+*Recent Highlights*
 
 ::::htmlDiv (class := "pillar")
 
-*Have-to-Lemma*
+*Boolean and Gaussian Analysis*
 
-Extract local proof steps into reusable lemmas and clean up unnecessary
-intermediate facts. The tool uses Lean’s elaborated proof information and
-rechecks each rewrite before writing changes.
+A full formalization of Majority Is Stablest and the Boolean-to-Gaussian invariance
+principle.
+
+December 2026 · [Gaussian applications](/tcslib/blueprint/chapter-gaussian-applications.html) · [The invariance principle](/tcslib/blueprint/chapter-invariance.html)
 
 ::::
 
 ::::htmlDiv (class := "pillar")
 
-*Proofmatch*
+*Max-Cut Approximation*
 
-Match reference statements and proofs from PDFs or validated Markdown to
-Lean declarations. Proofmatch supports source extraction, search, and comparison
-to help maintain auditable links between informal mathematics and formal proofs.
+The Goemans–Williamson analysis formalizes Gaussian hyperplane rounding and
+its expected-cut guarantee in terms of the semidefinite relaxation.
+
+December 2026 · [Rounding guarantees in Lean](https://github.com/Shilun-Allan-Li/tcslib/blob/main/TCSlib/BooleanAnalysis/GaussianSpace/MaxCut/Guarantees.lean)
 
 ::::
 
 ::::htmlDiv (class := "pillar")
 
-*Blueprints and Dependency Tools*
+*Arora–Barak Formalization*
 
-Scripts extract declaration dependencies, generate and validate blueprint
-entries, and check style and attribution, keeping the informal exposition
-connected to the evolving library.
+The development includes the deterministic time hierarchy theorem,
+PSPACE-completeness of TQBF, and the Immerman–Szelepcsényi theorem
+(NL = coNL).
+
+November 2026 · [Chapter status and open obligations](https://github.com/Shilun-Allan-Li/tcslib/blob/main/TCSlib/Complexity/README.md#chapters-34-what-is-proved)
 
 ::::
 
 ::::::
+
 
 ::::::html div (class := "pillars") (id := "autoformalization-dataset")
 
@@ -106,7 +111,7 @@ checksums and project provenance. Structural checks and optional sampled
 Lean checks track quality; the proof-completeness flag records the absence
 of placeholders in extracted text and is separate from kernel validation.
 
-[Explore the dataset and schema](https://github.com/Shilun-Allan-Li/tcslib/blob/main/dataset/README.md).
+[Explore the dataset](/tcslib/dataset/) · [Read the schema](https://github.com/Shilun-Allan-Li/tcslib/blob/main/dataset/README.md)
 
 ::::
 
@@ -120,7 +125,7 @@ of placeholders in extracted text and is separate from kernel validation.
 
 *Fourier Analysis on the Hypercube*
 
-Foundations of Boolean function analysis over $`\{-1,1\}^n`,
+Foundations of Boolean function analysis on the Boolean cube,
 including the Fourier expansion, Parseval's identity, and spectral norms.
 
 ::::
@@ -165,8 +170,8 @@ Turing-machine constructions, circuits, formulas, and simulations.
 
 *Complexity Classes and Reductions*
 
-Developments cover P, NP, PSPACE, NP-completeness and Cook–Levin,
-as well as space complexity, diagonalization, and hierarchy theorems.
+Developments cover P, NP, and PSPACE, with work on Cook–Levin,
+reductions, diagonalization, and space complexity.
 
 ::::
 
@@ -246,6 +251,44 @@ dual codes, and the MacWilliams identity.
 
 Quantum Singleton and Quantum Hamming bounds,
 formalizing the fundamental limits of quantum error correction.
+
+[Read the coding theory blueprint](/tcslib/blueprint/chapter-code-bounds.html).
+
+::::
+
+::::::
+
+::::::html div (class := "pillars") (id := "formalization-tools")
+
+*Tools for Lean Formalization*
+
+::::htmlDiv (class := "pillar")
+
+*Have-to-Lemma*
+
+Extract local proof steps into reusable lemmas and clean up unnecessary
+intermediate facts. The tool uses Lean’s elaborated proof information and
+rechecks each rewrite before writing changes.
+
+::::
+
+::::htmlDiv (class := "pillar")
+
+*Proofmatch*
+
+Match reference statements and proofs from PDFs or validated Markdown to
+Lean declarations. Proofmatch supports source extraction, search, and comparison
+to help maintain auditable links between informal mathematics and formal proofs.
+
+::::
+
+::::htmlDiv (class := "pillar")
+
+*Blueprints and Dependency Tools*
+
+Scripts extract declaration dependencies, generate and validate blueprint
+entries, and check style and attribution, keeping the informal exposition
+connected to the evolving library.
 
 ::::
 
