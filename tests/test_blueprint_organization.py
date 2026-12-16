@@ -187,8 +187,20 @@ class OrganizationTests(unittest.TestCase):
         publication = s.resolve_inputs(root)
         self.assertFalse(publication['missing'] + publication['repeated'] + publication['cycles'])
         self.assertEqual(set(assigned), {r for r in publication['sequence'] if not r.startswith('textbook/')})
-        hyper = next(p for p in data['parts'] if p['id'] == 'hypercontractivity')
-        self.assertEqual(len(hyper['chapters']), 6)
+        chapter_parts = {chapter['id']: part['id'] for part in data['parts']
+                         for chapter in part['chapters']}
+        for part, chapters in {
+            'complexity-theory': ('program-semantics', 'machine-models', 'time-classes',
+                                  'np-classes', 'space-classes', 'circuit-models',
+                                  'randomized-classes', 'communication-models'),
+            'boolean-analysis': ('boolean-fourier', 'cube-hypercontractivity',
+                                 'sharp-hypercontractivity', 'threshold-functions',
+                                 'gaussian-foundations'),
+            'codes': ('linear-codes', 'locally-decodable-codes'),
+        }.items():
+            for chapter in chapters:
+                with self.subTest(chapter=chapter):
+                    self.assertEqual(chapter_parts[chapter], part)
         metadata = organization_metadata('blueprint/src/chapter/BooleanAnalysis/Hypercontractivity/Parameters.tex')
         self.assertEqual(metadata['organization_chapter'], 'sharp-hypercontractivity')
         self.assertIsNone(organization_metadata('blueprint/src/chapter/A/New.tex')['organization_chapter'])

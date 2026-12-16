@@ -14,6 +14,56 @@ permissions:
   id-token: write
 
 jobs:
+  find_reference_artifacts:
+    name: Find reusable docs and blueprint
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run_id: ${{ steps.find.outputs.run_id }}
+    steps:
+      - name: Checkout project history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find a matching successful run
+        id: find
+        continue-on-error: true
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # Only a nonempty website-only push qualifies.
+          if ! git diff --quiet "$BEFORE_SHA" HEAD -- . ':(exclude)webpage/'; then
+            exit 0
+          fi
+          if git diff --quiet "$BEFORE_SHA" HEAD -- webpage/; then
+            exit 0
+          fi
+
+          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow push.yml \
+            --branch main --event push --status success --limit 20 \
+            --json databaseId,headSha --jq '.[] | [.databaseId, .headSha] | @tsv')
+          while read -r run_id sha && [[ -n "$run_id" ]]; do
+            # Compare with the artifact's source, not just the preceding push.
+            if ! git merge-base --is-ancestor "$sha" HEAD 2>/dev/null ||
+               ! git diff --quiet "$sha" HEAD -- . ':(exclude)webpage/'; then
+              continue
+            fi
+            available=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.expired == false) | .name] | contains(["lean-docs", "blueprint"])')
+            if [[ "$available" == true ]]; then
+              echo "Reusing docs and blueprint from run $run_id ($sha)."
+              echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done <<< "$runs"
+          echo "No matching artifacts are available. Building docs and blueprint."
+
   style_lint:
     name: Lint style
     runs-on: ubuntu-latest
@@ -27,24 +77,45 @@ jobs:
           ! (find TCSlib -name "*.lean" -type f -print0 | xargs -0 grep -E -n '^import Mathlib$')
 
   build_lean_docs:
+    needs: find_reference_artifacts
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     name: Build Lean project and docs
+    permissions:
+      actions: read
+      contents: read
     steps:
+      - name: Restore Lean docs from the matching run
+        id: reuse
+        if: needs.find_reference_artifacts.outputs.run_id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-docs
+          path: ${{ runner.temp }}/reused-lean-docs
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.find_reference_artifacts.outputs.run_id }}
+
       - name: Checkout project
+        if: steps.reuse.outcome != 'success'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Install elan
+        if: steps.reuse.outcome != 'success'
         run: curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain leanprover/lean4:4.0.0
 
       - name: Get cache
+        if: steps.reuse.outcome != 'success'
         run: ~/.elan/bin/lake -Kenv=dev exe cache get || true
 
       - name: Build project
+        if: steps.reuse.outcome != 'success'
         run: ~/.elan/bin/lake -Kenv=dev build TCSlib
 
       - name: Cache mathlib docs
+        if: steps.reuse.outcome != 'success'
         uses: actions/cache@v4
         with:
           path: |
@@ -60,22 +131,42 @@ jobs:
             MathlibDoc-
 
       - name: Build documentation
+        if: steps.reuse.outcome != 'success'
         run: ~/.elan/bin/lake -Kenv=dev build TCSlib:docs
 
       - name: Upload docs artifact
         uses: actions/upload-artifact@v4
         with:
           name: lean-docs
-          path: .lake/build/doc
+          path: ${{ steps.reuse.outcome == 'success' && steps.reuse.outputs.download-path || '.lake/build/doc' }}
+          if-no-files-found: error
 
   build_blueprint:
+    needs: find_reference_artifacts
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     name: Build blueprint
+    permissions:
+      actions: read
+      contents: read
     steps:
+      - name: Restore blueprint from the matching run
+        id: reuse
+        if: needs.find_reference_artifacts.outputs.run_id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: blueprint
+          path: ${{ runner.temp }}/reused-blueprint
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.find_reference_artifacts.outputs.run_id }}
+
       - name: Checkout project
+        if: steps.reuse.outcome != 'success'
         uses: actions/checkout@v4
 
       - name: Build blueprint
+        if: steps.reuse.outcome != 'success'
         uses: xu-cheng/texlive-action@v2
         with:
           docker_image: ghcr.io/xu-cheng/texlive-full:20260101
@@ -102,7 +193,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: blueprint
-          path: docs/blueprint
+          path: ${{ steps.reuse.outcome == 'success' && steps.reuse.outputs.download-path || 'docs/blueprint' }}
+          if-no-files-found: error
 
   build_verso:
     runs-on: ubuntu-latest
@@ -140,6 +232,9 @@ jobs:
     runs-on: ubuntu-latest
     name: Assemble and deploy
     needs: [build_lean_docs, build_blueprint, build_verso]
+    concurrency:
+      group: tcslib-pages
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -200,8 +295,21 @@ jobs:
       - name: Allow artifact metadata to become available
         run: sleep 30
 
+      - name: Check this push is still the tip of main
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$tip" == "$GITHUB_SHA" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping Pages deployment because main has advanced to $tip."
+          fi
+
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.current.outputs.deploy == 'true'
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}

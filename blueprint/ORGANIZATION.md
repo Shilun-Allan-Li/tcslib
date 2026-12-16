@@ -1,9 +1,30 @@
-# Initial textbook organization
+# Textbook organization
 
-831 published module sources now form 99 chapters in 17 parts. The manifest is
-`organization.json`; `src/chapter/textbook/` contains the generated chapter wrappers.
-No source files or individual declarations were moved. The six hypercontractivity
-chapters follow the requested allocation exactly.
+The publication manifest, `organization.json`, groups 99 chapters into seven
+parts. Complexity theory includes computational foundations, computability,
+complexity classes, circuits, randomized computation, and communication.
+Boolean analysis includes Fourier analysis, hypercontractivity, threshold
+functions, and Gaussian analysis. Error-correcting codes includes locally
+decodable codes.
+
+| Part | Chapters | Modules | Declarations |
+| --- | ---: | ---: | ---: |
+| Complexity theory | 60 | 556 | 15,248 |
+| Boolean analysis | 18 | 206 | 2,205 |
+| Information theory and hashing | 2 | 4 | 31 |
+| Error-correcting codes | 5 | 19 | 267 |
+| Cryptography | 3 | 10 | 131 |
+| Graph theory | 7 | 19 | 702 |
+| Learning theory and geometric tools | 4 | 20 | 289 |
+
+The regrouping keeps the chapter IDs, titles, and module memberships.
+`src/chapter/textbook/` contains the generated chapter wrappers, and
+`organization-sizes.json` records the current chapter sizes.
+
+## Initial migration record
+
+The original textbook migration grouped 831 module sources into 99 chapters in
+17 parts. The figures and verification below describe that migration.
 
 ## Publication and preservation
 
@@ -27,9 +48,8 @@ chapters follow the requested allocation exactly.
 
 ## Allocation and source sizes
 
-Counts measure declaration environments, rather than individual names in grouped
-bindings. Detailed sizes and every module membership are in `organization-sizes.json`.
-The report is reproducible with `python3 scripts/blueprint_assemble.py --sizes`.
+Counts measure declaration environments. To report sizes for the current
+manifest, run `python3 scripts/blueprint_assemble.py --sizes`.
 
 | Part | Chapters | Modules | Declarations |
 | --- | ---: | ---: | ---: |

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "parts": [
     {
-      "id": "programs",
-      "title": "Programs and computational infrastructure",
+      "id": "complexity-theory",
+      "title": "Complexity theory",
       "chapters": [
         {
           "id": "program-semantics",
@@ -84,13 +84,7 @@
             "Programs/WordRAM/Extended.tex",
             "Programs/WordRAM/Steps.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "computability",
-      "title": "Machines and computability",
-      "chapters": [
+        },
         {
           "id": "machine-models",
           "title": "Configurations and deterministic machines",
@@ -231,13 +225,7 @@
             "Complexity/Uncomputability/Diagonalization.tex",
             "Complexity/Uncomputability/Halting.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "time",
-      "title": "Time complexity",
-      "chapters": [
+        },
         {
           "id": "time-classes",
           "title": "Deterministic time and polynomial time",
@@ -307,13 +295,7 @@
             "Complexity/TimeHierarchy/Diagonal.tex",
             "Complexity/TimeHierarchy/Separation.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "np",
-      "title": "Nondeterminism, completeness, and the polynomial hierarchy",
-      "chapters": [
+        },
         {
           "id": "np-classes",
           "title": "NP, coNP, and nondeterministic time",
@@ -376,13 +358,7 @@
             "Complexity/PolyHierarchy/Normalize.tex",
             "Complexity/PolyHierarchy/Padding.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "space",
-      "title": "Space complexity",
-      "chapters": [
+        },
         {
           "id": "space-classes",
           "title": "Space bounds and complexity classes",
@@ -563,13 +539,7 @@
             "Complexity/ClassPSPACE/TQBFHardTseitin.tex",
             "Complexity/ClassPSPACE/TQBFHardVerifier.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "circuits",
-      "title": "Circuit complexity",
-      "chapters": [
+        },
         {
           "id": "circuit-models",
           "title": "Circuit models, formulas, and wiring",
@@ -748,13 +718,7 @@
             "BooleanAnalysis/RazborovSmolensky/SmolenskyAlgebra.tex",
             "Complexity/CircuitComplexity/Parity.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "randomized",
-      "title": "Randomized computation",
-      "chapters": [
+        },
         {
           "id": "probabilistic-machines",
           "title": "Probabilistic machines and random bits",
@@ -871,12 +835,97 @@
             "Complexity/Expanders/Mixing.tex",
             "Complexity/Expanders/Walks.tex"
           ]
+        },
+        {
+          "id": "communication-models",
+          "title": "Deterministic protocols and communication",
+          "modules": [
+            "CommunicationComplexity/DeterministicCC/BalancedSimulation.tex",
+            "CommunicationComplexity/DeterministicCC/BitString.tex",
+            "CommunicationComplexity/DeterministicCC/DetBasic.tex",
+            "CommunicationComplexity/DeterministicCC/DetComplexity.tex",
+            "CommunicationComplexity/DeterministicCC/DetComposition.tex",
+            "CommunicationComplexity/DeterministicCC/FiniteMessage.tex",
+            "CommunicationComplexity/DeterministicCC/Helper.tex",
+            "CommunicationComplexity/DeterministicCC/Subprotocol.tex",
+            "CommunicationComplexity/DeterministicCC/Transcript.tex",
+            "CommunicationComplexity/DeterministicCC/Trees.tex",
+            "CommunicationComplexity/DeterministicCC/UpperBounds.tex"
+          ]
+        },
+        {
+          "id": "communication-lower-bounds",
+          "title": "Rectangles, rank, and deterministic lower bounds",
+          "modules": [
+            "CommunicationComplexity/DeterministicCC/FuncIndexing/Basic.tex",
+            "CommunicationComplexity/DeterministicCC/DetRectangle.tex",
+            "CommunicationComplexity/DeterministicCC/FuncDisjointness.tex",
+            "CommunicationComplexity/DeterministicCC/FuncEquality.tex",
+            "CommunicationComplexity/DeterministicCC/FuncIndexing/LowerBound.tex",
+            "CommunicationComplexity/DeterministicCC/Hamming.tex",
+            "CommunicationComplexity/DeterministicCC/OneWay.tex",
+            "CommunicationComplexity/DeterministicCC/Rank.tex",
+            "CommunicationComplexity/DeterministicCC/Rectangle.tex"
+          ]
+        },
+        {
+          "id": "randomized-protocols",
+          "title": "Private and public coin protocols",
+          "modules": [
+            "CommunicationComplexity/NewmanTheorem/CoinTape.tex",
+            "CommunicationComplexity/NewmanTheorem/PrivateCoinBasic.tex",
+            "CommunicationComplexity/NewmanTheorem/PrivateCoinComplexity.tex",
+            "CommunicationComplexity/NewmanTheorem/PrivateCoinComposition.tex",
+            "CommunicationComplexity/NewmanTheorem/PrivateCoinFiniteMessage.tex",
+            "CommunicationComplexity/NewmanTheorem/PublicCoinBasic.tex",
+            "CommunicationComplexity/NewmanTheorem/PublicCoinComplexity.tex",
+            "CommunicationComplexity/NewmanTheorem/PublicCoinComposition.tex",
+            "CommunicationComplexity/NewmanTheorem/PublicCoinFiniteMessage.tex",
+            "CommunicationComplexity/NewmanTheorem/PublicCoinOneWay.tex"
+          ]
+        },
+        {
+          "id": "communication-information",
+          "title": "Information inequalities for communication",
+          "modules": [
+            "CommunicationComplexity/NewmanTheorem/Entropy.tex",
+            "CommunicationComplexity/NewmanTheorem/FiniteProbabilitySpace.tex",
+            "CommunicationComplexity/NewmanTheorem/KLDivergence.tex",
+            "CommunicationComplexity/NewmanTheorem/Pinsker.tex",
+            "CommunicationComplexity/NewmanTheorem/TVDistance.tex"
+          ]
+        },
+        {
+          "id": "newman",
+          "title": "Newman’s theorem and minimax methods",
+          "modules": [
+            "CommunicationComplexity/NewmanTheorem.tex",
+            "CommunicationComplexity/NewmanTheorem/Comparison.tex",
+            "CommunicationComplexity/NewmanTheorem/Derandomization.tex",
+            "CommunicationComplexity/NewmanTheorem/Minimax.tex",
+            "CommunicationComplexity/NewmanTheorem/OneWayMinimax.tex",
+            "CommunicationComplexity/NewmanTheorem/PrivateCoinApproximation.tex",
+            "CommunicationComplexity/NewmanTheorem/PublicCoinApproximation.tex"
+          ]
+        },
+        {
+          "id": "randomized-communication-bounds",
+          "title": "Discrepancy, disjointness, and randomized lower bounds",
+          "modules": [
+            "CommunicationComplexity/NewmanTheorem/Discrepancy.tex",
+            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound.tex",
+            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound/DualHardSample.tex",
+            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound/HardSample.tex",
+            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound/InformationTerms.tex",
+            "CommunicationComplexity/NewmanTheorem/FuncHash.tex",
+            "CommunicationComplexity/NewmanTheorem/FuncInnerProduct.tex"
+          ]
         }
       ]
     },
     {
-      "id": "boolean-foundations",
-      "title": "Boolean analysis and discrete applications",
+      "id": "boolean-analysis",
+      "title": "Boolean analysis",
       "chapters": [
         {
           "id": "boolean-fourier",
@@ -931,13 +980,7 @@
             "BooleanAnalysis/ArrowTheorem.tex",
             "BooleanAnalysis/polylogIndep.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "hypercontractivity",
-      "title": "Hypercontractivity",
-      "chapters": [
+        },
         {
           "id": "cube-hypercontractivity",
           "title": "Cube hypercontractivity",
@@ -1038,13 +1081,7 @@
             "BooleanAnalysis/Hypercontractivity/SharpThresholds/Definitions.tex",
             "BooleanAnalysis/Hypercontractivity/SharpThresholds/General.tex"
           ]
-        }
-      ]
-    },
-    {
-      "id": "gaussian",
-      "title": "Threshold functions and Gaussian analysis",
-      "chapters": [
+        },
         {
           "id": "threshold-functions",
           "title": "Threshold functions and majority",
@@ -1207,97 +1244,6 @@
       ]
     },
     {
-      "id": "communication",
-      "title": "Communication complexity",
-      "chapters": [
-        {
-          "id": "communication-models",
-          "title": "Deterministic protocols and communication",
-          "modules": [
-            "CommunicationComplexity/DeterministicCC/BalancedSimulation.tex",
-            "CommunicationComplexity/DeterministicCC/BitString.tex",
-            "CommunicationComplexity/DeterministicCC/DetBasic.tex",
-            "CommunicationComplexity/DeterministicCC/DetComplexity.tex",
-            "CommunicationComplexity/DeterministicCC/DetComposition.tex",
-            "CommunicationComplexity/DeterministicCC/FiniteMessage.tex",
-            "CommunicationComplexity/DeterministicCC/Helper.tex",
-            "CommunicationComplexity/DeterministicCC/Subprotocol.tex",
-            "CommunicationComplexity/DeterministicCC/Transcript.tex",
-            "CommunicationComplexity/DeterministicCC/Trees.tex",
-            "CommunicationComplexity/DeterministicCC/UpperBounds.tex"
-          ]
-        },
-        {
-          "id": "communication-lower-bounds",
-          "title": "Rectangles, rank, and deterministic lower bounds",
-          "modules": [
-            "CommunicationComplexity/DeterministicCC/FuncIndexing/Basic.tex",
-            "CommunicationComplexity/DeterministicCC/DetRectangle.tex",
-            "CommunicationComplexity/DeterministicCC/FuncDisjointness.tex",
-            "CommunicationComplexity/DeterministicCC/FuncEquality.tex",
-            "CommunicationComplexity/DeterministicCC/FuncIndexing/LowerBound.tex",
-            "CommunicationComplexity/DeterministicCC/Hamming.tex",
-            "CommunicationComplexity/DeterministicCC/OneWay.tex",
-            "CommunicationComplexity/DeterministicCC/Rank.tex",
-            "CommunicationComplexity/DeterministicCC/Rectangle.tex"
-          ]
-        },
-        {
-          "id": "randomized-protocols",
-          "title": "Private and public coin protocols",
-          "modules": [
-            "CommunicationComplexity/NewmanTheorem/CoinTape.tex",
-            "CommunicationComplexity/NewmanTheorem/PrivateCoinBasic.tex",
-            "CommunicationComplexity/NewmanTheorem/PrivateCoinComplexity.tex",
-            "CommunicationComplexity/NewmanTheorem/PrivateCoinComposition.tex",
-            "CommunicationComplexity/NewmanTheorem/PrivateCoinFiniteMessage.tex",
-            "CommunicationComplexity/NewmanTheorem/PublicCoinBasic.tex",
-            "CommunicationComplexity/NewmanTheorem/PublicCoinComplexity.tex",
-            "CommunicationComplexity/NewmanTheorem/PublicCoinComposition.tex",
-            "CommunicationComplexity/NewmanTheorem/PublicCoinFiniteMessage.tex",
-            "CommunicationComplexity/NewmanTheorem/PublicCoinOneWay.tex"
-          ]
-        },
-        {
-          "id": "communication-information",
-          "title": "Information inequalities for communication",
-          "modules": [
-            "CommunicationComplexity/NewmanTheorem/Entropy.tex",
-            "CommunicationComplexity/NewmanTheorem/FiniteProbabilitySpace.tex",
-            "CommunicationComplexity/NewmanTheorem/KLDivergence.tex",
-            "CommunicationComplexity/NewmanTheorem/Pinsker.tex",
-            "CommunicationComplexity/NewmanTheorem/TVDistance.tex"
-          ]
-        },
-        {
-          "id": "newman",
-          "title": "Newman’s theorem and minimax methods",
-          "modules": [
-            "CommunicationComplexity/NewmanTheorem.tex",
-            "CommunicationComplexity/NewmanTheorem/Comparison.tex",
-            "CommunicationComplexity/NewmanTheorem/Derandomization.tex",
-            "CommunicationComplexity/NewmanTheorem/Minimax.tex",
-            "CommunicationComplexity/NewmanTheorem/OneWayMinimax.tex",
-            "CommunicationComplexity/NewmanTheorem/PrivateCoinApproximation.tex",
-            "CommunicationComplexity/NewmanTheorem/PublicCoinApproximation.tex"
-          ]
-        },
-        {
-          "id": "randomized-communication-bounds",
-          "title": "Discrepancy, disjointness, and randomized lower bounds",
-          "modules": [
-            "CommunicationComplexity/NewmanTheorem/Discrepancy.tex",
-            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound.tex",
-            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound/DualHardSample.tex",
-            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound/HardSample.tex",
-            "CommunicationComplexity/NewmanTheorem/FuncDisjointnessLowerBound/InformationTerms.tex",
-            "CommunicationComplexity/NewmanTheorem/FuncHash.tex",
-            "CommunicationComplexity/NewmanTheorem/FuncInnerProduct.tex"
-          ]
-        }
-      ]
-    },
-    {
       "id": "information",
       "title": "Information theory and hashing",
       "chapters": [
@@ -1357,6 +1303,19 @@
             "ErrorCorrectingCodes/CSS.tex",
             "ErrorCorrectingCodes/QuantumHamming.tex",
             "ErrorCorrectingCodes/QuantumSingleton.tex"
+          ]
+        },
+        {
+          "id": "locally-decodable-codes",
+          "title": "Locally decodable codes and Kikuchi methods",
+          "modules": [
+            "KikuchiLDC/LDC/BackgroundFacts.tex",
+            "KikuchiLDC/LDC/Decomposition.tex",
+            "KikuchiLDC/LDC/Defs.tex",
+            "KikuchiLDC/LDC/HighValue.tex",
+            "KikuchiLDC/LDC/MainTheorem.tex",
+            "KikuchiLDC/LDC/ThreeXOR.tex",
+            "KikuchiLDC/LDC/TwoXOR.tex"
           ]
         }
       ]
@@ -1508,25 +1467,6 @@
             "LearningTheory/JohnsonLindenstrauss/Rademacher.tex",
             "LearningTheory/JohnsonLindenstrauss/SubGaussian.tex",
             "LearningTheory/JohnsonLindenstrauss/UnionBound.tex"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "ldc",
-      "title": "Locally decodable codes",
-      "chapters": [
-        {
-          "id": "locally-decodable-codes",
-          "title": "Locally decodable codes and Kikuchi methods",
-          "modules": [
-            "KikuchiLDC/LDC/BackgroundFacts.tex",
-            "KikuchiLDC/LDC/Decomposition.tex",
-            "KikuchiLDC/LDC/Defs.tex",
-            "KikuchiLDC/LDC/HighValue.tex",
-            "KikuchiLDC/LDC/MainTheorem.tex",
-            "KikuchiLDC/LDC/ThreeXOR.tex",
-            "KikuchiLDC/LDC/TwoXOR.tex"
           ]
         }
       ]

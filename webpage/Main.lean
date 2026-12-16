@@ -6,7 +6,9 @@ section
 open Verso Genre Blog Site Syntax
 
 open Output Html Template Theme in
-def theme : Theme := { Theme.default with
+def theme (stylesheet : String) : Theme := { Theme.default with
+  -- Use a new URL when the CSS changes so it cannot be mixed with cached styles.
+  cssFiles := #[(s!"tcslib-{hash stylesheet}.css", stylesheet)]
   primaryTemplate := do
     return {{
       <html>
@@ -32,7 +34,6 @@ def theme : Theme := { Theme.default with
           <link rel="shortcut icon" href="/tcslib/static/favicon.ico"/>
           <link rel="apple-touch-icon" sizes="180x180" href="/tcslib/static/apple-touch-icon.png"/>
           <link rel="manifest" href="/tcslib/static/site.webmanifest"/>
-          <link rel="stylesheet" href="/tcslib/static/style.css"/>
           <script src="/tcslib/static/theme.js">""</script>
           {{← builtinHeader }}
         </head>
@@ -81,5 +82,6 @@ def tcsSite : Site := site Site.FrontPage /
   static "static" ← "static_files"
   static "theorems" ← "theorems"
 
-def main (args : List String) : IO UInt32 :=
-  blogMain theme tcsSite (linkTargets := {}) args
+def main (args : List String) : IO UInt32 := do
+  let stylesheet ← IO.FS.readFile "static_files/style.css"
+  blogMain (theme stylesheet) tcsSite (linkTargets := {}) args
