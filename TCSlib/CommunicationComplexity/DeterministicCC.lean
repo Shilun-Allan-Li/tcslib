@@ -10,6 +10,7 @@ import TCSlib.CommunicationComplexity.DeterministicCC.DetComplexity
 import TCSlib.CommunicationComplexity.DeterministicCC.Rectangle
 import TCSlib.CommunicationComplexity.DeterministicCC.DetRectangle
 import TCSlib.CommunicationComplexity.DeterministicCC.Rank
+import TCSlib.CommunicationComplexity.DeterministicCC.InnerProductRigidity
 import TCSlib.CommunicationComplexity.DeterministicCC.Transcript
 import TCSlib.CommunicationComplexity.DeterministicCC.Trees
 import TCSlib.CommunicationComplexity.DeterministicCC.Subprotocol
@@ -65,6 +66,8 @@ protocols, and the worked examples Equality, Disjointness and Indexing.
   (`rectangle_partition`) and the rectangle / fooling-set lower bounds
 - `DeterministicCC.Rank`: log-rank lower bound
   (`clog_boolFunctionRank_le_communicationComplexity`)
+- `DeterministicCC.InnerProductRigidity` bounds sparse errors in low-rank representations
+  of the inner-product matrix (`InnerProductRigidity.innerProduct_edits`).
 - `DeterministicCC.Transcript`: syntactic transcripts of deterministic protocols
 - `DeterministicCC.Trees`: protocol tree shape and leaf count
 - `DeterministicCC.Subprotocol`: subprotocol embedding and pruning
