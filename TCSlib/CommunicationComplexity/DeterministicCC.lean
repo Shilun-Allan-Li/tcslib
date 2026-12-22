@@ -8,6 +8,7 @@ import TCSlib.CommunicationComplexity.DeterministicCC.DetBasic
 import TCSlib.CommunicationComplexity.DeterministicCC.FiniteMessage
 import TCSlib.CommunicationComplexity.DeterministicCC.DetComplexity
 import TCSlib.CommunicationComplexity.DeterministicCC.Rectangle
+import TCSlib.CommunicationComplexity.DeterministicCC.RectangleMeasurements
 import TCSlib.CommunicationComplexity.DeterministicCC.DetRectangle
 import TCSlib.CommunicationComplexity.DeterministicCC.Rank
 import TCSlib.CommunicationComplexity.DeterministicCC.Transcript
@@ -61,6 +62,7 @@ protocols, and the worked examples Equality, Disjointness and Indexing.
 - `DeterministicCC.DetComplexity`: deterministic communication complexity
   (`communicationComplexity_le_iff`)
 - `DeterministicCC.Rectangle`: combinatorial rectangles, monochromatic partitions, fooling sets
+- `DeterministicCC.RectangleMeasurements`: indistinguishable rectangle sums for distinct Gram matrices
 - `DeterministicCC.DetRectangle`: protocol leaf-rectangle decomposition
   (`rectangle_partition`) and the rectangle / fooling-set lower bounds
 - `DeterministicCC.Rank`: log-rank lower bound
