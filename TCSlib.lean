@@ -12,6 +12,7 @@ import TCSlib.ErrorCorrectingCodes.MRRW
 
 import TCSlib.BooleanAnalysis.BLR
 import TCSlib.BooleanAnalysis.Basic
+import TCSlib.BooleanAnalysis.ParityMoments
 import TCSlib.BooleanAnalysis.ArrowTheorem
 import TCSlib.BooleanAnalysis.Hypercontractivity
 import TCSlib.BooleanAnalysis.GaussianSpace
