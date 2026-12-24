@@ -51,6 +51,7 @@ import TCSlib.Cryptography.MPC
 import TCSlib.InformationTheory
 
 import TCSlib.GraphTheory.Kruskal
+import TCSlib.GraphTheory.Flow
 
 import TCSlib.KikuchiLDC.Main
 
